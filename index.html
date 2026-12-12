@@ -54,7 +54,12 @@
   .lb .date{color:#a9a196;margin-bottom:16px}
   .lb .chip{background:#2c2822;border-color:#3d372f;color:#f3ede4}
   .lb .tagsbox{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
-  .lb a.dl{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600}
+  .lb .desc{white-space:pre-line;line-height:1.5;margin:0 0 18px;color:#e7e0d5;font-size:15px}
+  .lb .desc a{color:#f2a283}
+  .lb [hidden]{display:none!important}
+  .lb .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .lb a.dl{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;background:var(--accent);color:#fff}
+  .lb a.postlink{display:inline-block;color:#f2a283;margin:-8px 0 18px;font-size:15px}
   .lb .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.1);border:0;color:#fff;width:46px;height:46px;border-radius:50%;font-size:24px;cursor:pointer}
   .lb .nav:hover{background:rgba(255,255,255,.2)}
   .lb .prev{left:14px}.lb .next{right:14px}
@@ -74,7 +79,7 @@
   <a class="tg" id="tg" target="_blank" rel="noopener" hidden>Канал в Telegram →</a>
 </header>
 <div class="controls"><div class="controls-inner">
-  <label class="search">🔍<input id="q" type="search" placeholder="Поиск по названию, тегам или дате…" autocomplete="off"></label>
+  <label class="search">🔍<input id="q" type="search" placeholder="Поиск по названию, тегам, описанию или дате…" autocomplete="off"></label>
   <select id="sort" aria-label="Сортировка">
     <option value="new">Сначала новые</option>
     <option value="old">Сначала старые</option>
@@ -99,8 +104,12 @@
   <div class="side">
     <h2 id="lbTitle"></h2>
     <div class="date" id="lbDate"></div>
+    <p class="desc" id="lbDesc"></p>
+    <a class="postlink" id="lbPost" target="_blank" rel="noopener">Открыть пост в Telegram →</a>
     <div class="tagsbox" id="lbTags"></div>
-    <a class="dl" id="lbDl" download>Скачать</a>
+    <div class="btns">
+      <a class="dl" id="lbDl" download>Скачать</a>
+    </div>
   </div>
 </div>
 
@@ -210,6 +219,14 @@ function openLb(i){
   lbIndex = i; const it = view[i]; if (!it) return;
   lbImg.src = full(it.f); lbImg.alt = it.t;
   lbTitle.textContent = it.t; lbDate.textContent = fmtDate(it.d);
+  lbDesc.textContent = ''; lbDesc.hidden = !it.c;
+  if (it.c){ // текст поста: ссылки делаем кликабельными, остальное — как обычный текст
+    for (const part of it.c.split(/(https?:\/\/[^\s)]+)/)){
+      if (/^https?:\/\//.test(part)){ const a=document.createElement('a'); a.href=part; a.textContent=part; a.target='_blank'; a.rel='noopener'; lbDesc.appendChild(a); }
+      else lbDesc.appendChild(document.createTextNode(part));
+    }
+  }
+  lbPost.hidden = !it.u; if (it.u) lbPost.href = it.u;
   lbDl.href = full(it.f); lbDl.setAttribute('download', it.f);
   lbTags.innerHTML = '';
   for (const t of it.g){
@@ -237,7 +254,7 @@ sort.onchange = apply;
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown < view.length) renderMore(); }, {rootMargin:'800px'}).observe(sentinel);
 
 fetch('data.json?v=' + Date.now()).then(r => r.json()).then(data => {
-  ALL = data.map(it => ({...it, g: it.g || [], _hay: norm([it.t, (it.g||[]).join(' '), fmtDate(it.d), it.d].join(' '))}));
+  ALL = data.map(it => ({...it, g: it.g || [], _hay: norm([it.t, (it.g||[]).join(' '), fmtDate(it.d), it.d, it.c||''].join(' '))}));
   readHash(); apply();
 }).catch(() => { empty.hidden = false; empty.textContent = 'Не удалось загрузить список работ (data.json).'; });
 </script>

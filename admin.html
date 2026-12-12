@@ -15,6 +15,8 @@
   h1{margin:0 0 4px;font-size:24px} h2{font-size:18px;margin:0 0 12px}
   .muted{color:var(--muted)}
   a{color:var(--accent)}
+  textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;resize:vertical;min-height:38px}
+  .erow .more{grid-column:2/-1;display:grid;grid-template-columns:1fr 260px;gap:8px}
   .sugg{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
   .sugg button{padding:2px 9px;font-size:13px}
   section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:18px}
@@ -235,14 +237,17 @@ function addFiles(list){
         <div><label>Дата</label><input type="date"></div>
         <div><label>Название</label><input type="text" placeholder="например: кот с букетом мечей"></div>
         <div class="wide"><label>Теги через запятую</label><input type="text" placeholder="кот, это тебе, рисунок"><div class="sugg"></div></div>
+        <div class="wide"><label>Описание (текст поста, необязательно)</label><textarea rows="2"></textarea></div>
+        <div class="wide"><label>Ссылка на пост в Telegram (необязательно)</label><input type="text" placeholder="https://t.me/Kotiaforge/1234"></div>
         <div class="wide fname"></div></div>
       <button class="x" title="Убрать">×</button>`;
     el.querySelector('img').src = url;
-    const [dateEl, titleEl, tagsEl] = el.querySelectorAll('input');
+    const [dateEl, titleEl, tagsEl, linkEl] = el.querySelectorAll('input');
+    const descEl = el.querySelector('textarea');
     dateEl.value = today();
     el.querySelector('.fname').textContent = file.name;
     attachSuggest(tagsEl, el.querySelector('.sugg'));
-    const rec = {file, url, dateEl, titleEl, tagsEl, el};
+    const rec = {file, url, dateEl, titleEl, tagsEl, descEl, linkEl, el};
     el.querySelector('.x').onclick = () => { NEW = NEW.filter(r=>r!==rec); el.remove(); URL.revokeObjectURL(url); updNew(); };
     $('cards').appendChild(el); NEW.push(rec);
   }
@@ -269,7 +274,10 @@ $('publishNew').onclick = async () => {
         const d = p.r.dateEl.value || today();
         const name = uniqueName(d, p.r.titleEl.value.trim(), taken);
         files.push({path:'img/f/'+name, b64: await b64(p.fullB)}, {path:'img/t/'+name, b64: await b64(p.thumbB)});
-        data.push({f:name, d, n:++maxN, t:p.r.titleEl.value.trim(), g:parseTags(p.r.tagsEl.value)});
+        const it = {f:name, d, n:++maxN, t:p.r.titleEl.value.trim(), g:parseTags(p.r.tagsEl.value)};
+        const c = p.r.descEl.value.trim(), u = p.r.linkEl.value.trim();
+        if (c) it.c = c; if (u) it.u = u;
+        data.push(it);
       }
       return {data, files, removed:[]};
     });
@@ -284,25 +292,27 @@ const edits = new Map(), dels = new Set();
 function renderList(){
   const words = norm($('eq').value).split(/\s+/).filter(Boolean);
   const items = DATA.slice().sort((a,b)=> a.d<b.d?1:a.d>b.d?-1:(b.n||0)-(a.n||0))
-    .filter(it => words.every(w => norm(it.t+' '+(it.g||[]).join(' ')+' '+fmtDate(it.d)).includes(w)));
+    .filter(it => words.every(w => norm(it.t+' '+(it.g||[]).join(' ')+' '+fmtDate(it.d)+' '+(it.c||'')).includes(w)));
   const box = $('elist'); box.innerHTML='';
   if (!items.length){ box.innerHTML='<div class="muted">Пусто</div>'; updEdits(); return; }
   const frag = document.createDocumentFragment();
   for (const it of items.slice(0,300)){
     const e = edits.get(it.f) || {};
     const row = document.createElement('div'); row.className='erow';
-    row.innerHTML = `<img loading="lazy" alt=""><div><input type="text"><div class="d"></div></div><div class="tagcol"><input type="text"><div class="sugg"></div></div><label style="margin:0;color:inherit"><input type="checkbox"> удалить</label>`;
+    row.innerHTML = `<img loading="lazy" alt=""><div><input type="text"><div class="d"></div></div><div class="tagcol"><input type="text"><div class="sugg"></div></div><label style="margin:0;color:inherit"><input type="checkbox"> удалить</label><div class="more"><textarea rows="1" placeholder="Описание"></textarea><input type="text" placeholder="Ссылка на пост"></div>`;
     row.querySelector('img').src = 'img/t/'+encodeURIComponent(it.f);
-    const [tIn, gIn, delIn] = row.querySelectorAll('input');
+    const [tIn, gIn, delIn, uIn] = row.querySelectorAll('input');
+    const cIn = row.querySelector('textarea');
     tIn.value = e.t ?? it.t; gIn.value = (e.g ?? it.g ?? []).join(', '); delIn.checked = dels.has(it.f);
+    cIn.value = e.c ?? it.c ?? ''; uIn.value = e.u ?? it.u ?? '';
     row.querySelector('.d').textContent = fmtDate(it.d);
     const mark = () => {
-      const t = tIn.value.trim(), g = parseTags(gIn.value);
-      if (t !== it.t || g.join('|') !== (it.g||[]).join('|')) edits.set(it.f, {t, g}); else edits.delete(it.f);
+      const t = tIn.value.trim(), g = parseTags(gIn.value), c = cIn.value.trim(), u = uIn.value.trim();
+      if (t !== it.t || g.join('|') !== (it.g||[]).join('|') || c !== (it.c||'') || u !== (it.u||'')) edits.set(it.f, {t, g, c, u}); else edits.delete(it.f);
       delIn.checked ? dels.add(it.f) : dels.delete(it.f);
       row.classList.toggle('changed', edits.has(it.f)); row.classList.toggle('del', delIn.checked); updEdits();
     };
-    tIn.oninput = gIn.oninput = delIn.onchange = mark;
+    tIn.oninput = gIn.oninput = cIn.oninput = uIn.oninput = delIn.onchange = mark;
     attachSuggest(gIn, row.querySelector('.sugg'));
     row.classList.toggle('changed', edits.has(it.f)); row.classList.toggle('del', dels.has(it.f));
     frag.appendChild(row);
@@ -324,7 +334,11 @@ $('publishEdits').onclick = async () => {
     const sha = await commit(`Правка архива: изменено ${edits.size}, удалено ${dels.size}`, async fresh => {
       const removed = [];
       const data = fresh.filter(it => { if (dels.has(it.f)){ removed.push('img/f/'+it.f, 'img/t/'+it.f); return false; } return true; })
-        .map(it => edits.has(it.f) ? {...it, ...edits.get(it.f)} : it);
+        .map(it => { if (!edits.has(it.f)) return it;
+          const e = edits.get(it.f), n = {...it, t:e.t, g:e.g};
+          if (e.c) n.c = e.c; else delete n.c;
+          if (e.u) n.u = e.u; else delete n.u;
+          return n; });
       for (const t of edits.values()) if (!t.t) throw new Error('у одной из картинок пустое название');
       return {data, files:[], removed};
     });
