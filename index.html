@@ -58,7 +58,7 @@
   .lb .desc a{color:#f2a283}
   .lb [hidden]{display:none!important}
   .lb .btns{display:flex;flex-wrap:wrap;gap:8px}
-  .lb a.dl{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;background:var(--accent);color:#fff}
+  .lb a.dl{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;background:var(--accent);color:#fff;cursor:pointer}
   .lb a.postlink{display:inline-block;color:#f2a283;margin:-8px 0 18px;font-size:15px}
   .lb .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.1);border:0;color:#fff;width:46px;height:46px;border-radius:50%;font-size:24px;cursor:pointer}
   .lb .nav:hover{background:rgba(255,255,255,.2)}
@@ -108,6 +108,7 @@
     <a class="postlink" id="lbPost" target="_blank" rel="noopener">Открыть пост в Telegram →</a>
     <div class="tagsbox" id="lbTags"></div>
     <div class="btns">
+      <a class="dl" id="lbDlO" download hidden>Скачать оригинал</a>
       <a class="dl" id="lbDl" download>Скачать</a>
     </div>
   </div>
@@ -122,8 +123,9 @@ if (S.telegram) { tg.href = S.telegram; tg.hidden = false; }
 
 const norm = s => (s||'').toLowerCase().replace(/ё/g,'е');
 const fmtDate = iso => iso.split('-').reverse().join('.');
-const thumb = f => 'img/t/' + encodeURIComponent(f);
-const full = f => 'img/f/' + encodeURIComponent(f);
+const IMG = S.imgBase || 'img/';   // где лежат картинки: папка img рядом или бакет в Яндексе (config.js)
+const thumb = f => IMG + 't/' + encodeURIComponent(f);
+const full = f => IMG + 'f/' + encodeURIComponent(f);
 
 let ALL = [], view = [], shown = 0, selTags = new Set(), showAllTags = false, lbIndex = -1;
 const PAGE = 120, TOP_TAGS = 24;
@@ -226,8 +228,12 @@ function openLb(i){
       else lbDesc.appendChild(document.createTextNode(part));
     }
   }
-  lbPost.hidden = !it.u; if (it.u) lbPost.href = it.u;
+  lbPost.hidden = !it.u;
+  if (it.u){ lbPost.href = it.u; lbPost.textContent = /vk\.com/.test(it.u) ? 'Открыть фото во ВКонтакте →' : 'Открыть пост в Telegram →'; }
   lbDl.href = full(it.f); lbDl.setAttribute('download', it.f);
+  lbDlO.hidden = !it.o; lbDl.hidden = !!it.o;   // есть оригинал — только «Скачать оригинал», нет — обычное «Скачать»
+  if (it.o){ lbDlO.href = IMG + 'o/' + encodeURIComponent(it.o);
+    lbDlO.setAttribute('download', it.f.replace(/\.[^.]+$/, '') + (it.o.match(/\.[^.]+$/)||['.jpg'])[0]); }
   lbTags.innerHTML = '';
   for (const t of it.g){
     const b = document.createElement('button'); b.className='chip'; b.textContent = '#'+t;
@@ -238,6 +244,18 @@ function openLb(i){
   // preload neighbours
   [i-1,i+1].forEach(j => { if (view[j]) new Image().src = full(view[j].f); });
 }
+// картинки с другого сайта (Яндекс) браузер не скачивает по атрибуту download — скачиваем сами
+for (const btn of [lbDl, lbDlO]) btn.addEventListener('click', async e => {
+  if (!/^https?:/.test(btn.href) || new URL(btn.href).origin === location.origin) return;
+  e.preventDefault();
+  const label = btn.textContent; btn.textContent = 'Скачиваю…';
+  try {
+    const r = await fetch(btn.href); if (!r.ok) throw 0;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = btn.getAttribute('download') || 'kartinka.jpg';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch { window.open(btn.href, '_blank'); }
+  btn.textContent = label;
+});
 function closeLb(){ lb.classList.remove('open'); document.body.style.overflow=''; lbIndex=-1; }
 function step(d){ if (lbIndex<0) return; const j = (lbIndex + d + view.length) % view.length; openLb(j); }
 

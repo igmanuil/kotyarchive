@@ -58,7 +58,7 @@
 
   <section id="setup">
     <details id="setupDetails">
-      <summary>Подключение к GitHub <span id="connState" class="muted"></span></summary>
+      <summary>Подключение <span id="connState" class="muted"></span></summary>
       <p class="muted">Заполняется один раз. Данные хранятся только в этом браузере.</p>
       <div class="row">
         <div><label>Владелец (логин GitHub)</label><input type="text" id="owner" placeholder="andrew"></div>
@@ -69,6 +69,18 @@
       <div class="actions">
         <button class="primary" id="saveConn">Сохранить и проверить</button>
         <button id="forget">Забыть токен</button>
+      </div>
+      <div id="yaBox" hidden>
+        <h3 style="margin:20px 0 4px;font-size:16px">Яндекс Object Storage (куда загружаются картинки)</h3>
+        <p class="muted" style="margin:0 0 10px">Бакет: <b id="yaBucketName"></b>. Ключ сервисного аккаунта с ролью storage.uploader — он может только загружать, удалять не может.</p>
+        <div class="row">
+          <div><label>Идентификатор ключа</label><input type="text" id="yaKey" autocomplete="off"></div>
+          <div><label>Секретный ключ</label><input type="password" id="yaSecret" autocomplete="off"></div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="saveYa">Сохранить и проверить</button>
+          <button id="forgetYa">Забыть ключ</button>
+        </div>
       </div>
     </details>
   </section>
@@ -138,6 +150,33 @@ $('saveConn').onclick = async () => {
   catch(e){ log('Не получилось подключиться: '+e.message+'. Проверь логин, репозиторий, ветку и токен.','err'); }
 };
 $('forget').onclick = () => { localStorage.removeItem('gh_token'); $('token').value=''; $('connState').textContent='— не настроено'; log('Токен удалён из браузера.'); };
+
+// ---------- Яндекс Object Storage ----------
+const SITECFG = window.SITE || {};
+const YA_BUCKET = SITECFG.yandexBucket || '';
+const IMG = SITECFG.imgBase || 'img/';
+const yaOn = () => !!YA_BUCKET;
+if (yaOn()){ $('yaBox').hidden = false; $('yaBucketName').textContent = YA_BUCKET; }
+$('yaKey').value = localStorage.getItem('ya_key') || '';
+$('yaSecret').value = localStorage.getItem('ya_secret') || '';
+const yaReady = () => !yaOn() || ($('yaKey').value.trim() && $('yaSecret').value.trim());
+if (!yaReady()) $('setupDetails').open = true;
+let yaClient = null;
+async function yaPut(key, blob){
+  if (!yaClient){
+    const { AwsClient } = await import('https://cdn.jsdelivr.net/npm/aws4fetch@1/dist/aws4fetch.esm.mjs');
+    yaClient = new AwsClient({accessKeyId:$('yaKey').value.trim(), secretAccessKey:$('yaSecret').value.trim(), service:'s3', region:'ru-central1'});
+  }
+  const r = await yaClient.fetch(`https://storage.yandexcloud.net/${YA_BUCKET}/${key}`, {method:'PUT', body:blob,
+    headers:{'Content-Type': blob.type || 'image/jpeg', 'Cache-Control':'public, max-age=31536000'}});
+  if (!r.ok){ let t=''; try{ t=(await r.text()).match(/<Message>(.*?)<\/Message>/)?.[1]||''; }catch{} throw new Error(`Яндекс ответил ${r.status}${t?': '+t:''}`); }
+}
+$('saveYa').onclick = async () => {
+  localStorage.setItem('ya_key', $('yaKey').value.trim()); localStorage.setItem('ya_secret', $('yaSecret').value.trim()); yaClient = null;
+  try { await yaPut('_admin_check.txt', new Blob(['ok'], {type:'text/plain'})); log('Подключение к Яндексу работает.','ok'); }
+  catch(e){ log('Не получилось загрузить в Яндекс: '+e.message+'. Проверь ключ и настройки CORS бакета.','err'); }
+};
+$('forgetYa').onclick = () => { localStorage.removeItem('ya_key'); localStorage.removeItem('ya_secret'); $('yaKey').value=''; $('yaSecret').value=''; yaClient=null; log('Ключ Яндекса удалён из браузера.'); };
 
 // ---------- data ----------
 let DATA = [];
@@ -241,7 +280,7 @@ function addFiles(list){
         <div><label>Название</label><input type="text" placeholder="например: кот с букетом мечей"></div>
         <div class="wide"><label>Теги через запятую</label><input type="text" placeholder="кот, это тебе, рисунок"><div class="sugg"></div></div>
         <div class="wide"><label>Описание (текст поста, необязательно)</label><textarea rows="2"></textarea></div>
-        <div class="wide"><label>Ссылка на пост в Telegram (необязательно)</label><input type="text" placeholder="https://t.me/Kotiaforge/1234"></div>
+        <div class="wide"><label>Ссылка на пост (необязательно)</label><input type="text" placeholder="https://t.me/Kotiaforge/1234"></div>
         <div class="wide fname"></div></div>
       <button class="x" title="Убрать">×</button>`;
     el.querySelector('img').src = url;
@@ -263,6 +302,7 @@ $('publishNew').onclick = async () => {
   if (missing.length){ missing[0].titleEl.focus(); log(`У ${missing.length} картинок нет названия — впиши его.`,'err'); return; }
   const btn = $('publishNew'); btn.disabled = true;
   try{
+    if (!yaReady()) throw new Error('сначала впиши ключ Яндекса в «Подключение»');
     log(`Готовлю ${NEW.length} картинок…`);
     const prepared = [];
     for (const r of NEW){
@@ -276,10 +316,18 @@ $('publishNew').onclick = async () => {
       for (const p of prepared){
         const d = p.r.dateEl.value || today();
         const name = uniqueName(d, p.r.titleEl.value.trim(), taken);
-        files.push({path:'img/f/'+name, b64: await b64(p.fullB)}, {path:'img/t/'+name, b64: await b64(p.thumbB)});
+        let orig = '';
+        if (yaOn()){
+          await yaPut('f/'+name, p.fullB); await yaPut('t/'+name, p.thumbB);
+          const ext = (p.r.file.name.match(/\.[^.]+$/)||['.jpg'])[0].toLowerCase();
+          orig = name.replace(/\.jpg$/,'') + ext; await yaPut('o/'+orig, p.r.file);
+          log(`  в Яндекс загружено: ${name}`);
+        }
+        else files.push({path:'img/f/'+name, b64: await b64(p.fullB)}, {path:'img/t/'+name, b64: await b64(p.thumbB)});
         const it = {f:name, d, n:++maxN, t:p.r.titleEl.value.trim(), g:parseTags(p.r.tagsEl.value)};
         const c = p.r.descEl.value.trim(), u = p.r.linkEl.value.trim();
         if (c) it.c = c; if (u) it.u = u;
+        if (orig) it.o = orig;
         data.push(it);
       }
       return {data, files, removed:[]};
@@ -303,7 +351,7 @@ function renderList(){
     const e = edits.get(it.f) || {};
     const row = document.createElement('div'); row.className='erow';
     row.innerHTML = `<img loading="lazy" alt=""><div><input type="text"><div class="d"></div></div><div class="tagcol"><input type="text"><div class="sugg"></div></div><label style="margin:0;color:inherit"><input type="checkbox"> удалить</label><div class="more"><textarea rows="5" placeholder="Описание"></textarea><input type="text" placeholder="Ссылка на пост"></div>`;
-    row.querySelector('img').src = 'img/t/'+encodeURIComponent(it.f);
+    row.querySelector('img').src = IMG+'t/'+encodeURIComponent(it.f);
     const [tIn, gIn, delIn, uIn] = row.querySelectorAll('input');
     const cIn = row.querySelector('textarea');
     tIn.value = e.t ?? it.t; gIn.value = (e.g ?? it.g ?? []).join(', '); delIn.checked = dels.has(it.f);
@@ -336,7 +384,7 @@ $('publishEdits').onclick = async () => {
   try{
     const sha = await commit(`Правка архива: изменено ${edits.size}, удалено ${dels.size}`, async fresh => {
       const removed = [];
-      const data = fresh.filter(it => { if (dels.has(it.f)){ removed.push('img/f/'+it.f, 'img/t/'+it.f); return false; } return true; })
+      const data = fresh.filter(it => { if (dels.has(it.f)){ if (!yaOn()) removed.push('img/f/'+it.f, 'img/t/'+it.f); return false; } return true; })
         .map(it => { if (!edits.has(it.f)) return it;
           const e = edits.get(it.f), n = {...it, t:e.t, g:e.g};
           if (e.c) n.c = e.c; else delete n.c;
