@@ -59,7 +59,8 @@
   .lb [hidden]{display:none!important}
   .lb .btns{display:flex;flex-wrap:wrap;gap:8px}
   .lb a.dl{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;background:var(--accent);color:#fff;cursor:pointer}
-  .lb a.postlink{display:inline-block;color:#f2a283;margin:-8px 0 18px;font-size:15px}
+  .lb #lbLinks{margin:-8px 0 18px} .lb #lbLinks:empty{display:none}
+  .lb a.postlink{display:block;width:fit-content;color:#f2a283;margin:0 0 6px;font-size:15px}
   .lb .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.1);border:0;color:#fff;width:46px;height:46px;border-radius:50%;font-size:24px;cursor:pointer}
   .lb .nav:hover{background:rgba(255,255,255,.2)}
   .lb .prev{left:14px}.lb .next{right:14px}
@@ -105,7 +106,7 @@
     <h2 id="lbTitle"></h2>
     <div class="date" id="lbDate"></div>
     <p class="desc" id="lbDesc"></p>
-    <a class="postlink" id="lbPost" target="_blank" rel="noopener">Открыть пост в Telegram →</a>
+    <div id="lbLinks"></div>
     <div class="tagsbox" id="lbTags"></div>
     <div class="btns">
       <a class="dl" id="lbDlO" download hidden>Скачать оригинал</a>
@@ -228,8 +229,12 @@ function openLb(i){
       else lbDesc.appendChild(document.createTextNode(part));
     }
   }
-  lbPost.hidden = !it.u;
-  if (it.u){ lbPost.href = it.u; lbPost.textContent = /vk\.com/.test(it.u) ? 'Открыть фото во ВКонтакте →' : 'Открыть пост в Telegram →'; }
+  lbLinks.innerHTML = '';
+  for (const url of [it.u, it.v].filter(Boolean)){   // u — пост (Telegram или ВК), v — то же фото во ВКонтакте
+    const a = document.createElement('a'); a.className = 'postlink'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = /vk\.com/.test(url) ? 'Открыть фото во ВКонтакте →' : 'Открыть пост в Telegram →';
+    lbLinks.appendChild(a);
+  }
   lbDl.href = full(it.f); lbDl.setAttribute('download', it.f);
   lbDlO.hidden = !it.o; lbDl.hidden = !!it.o;   // есть оригинал — только «Скачать оригинал», нет — обычное «Скачать»
   if (it.o){ lbDlO.href = IMG + 'o/' + encodeURIComponent(it.o);
