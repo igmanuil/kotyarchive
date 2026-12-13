@@ -61,7 +61,8 @@
   .lb [hidden]{display:none!important}
   .lb .btns{display:flex;flex-wrap:wrap;gap:8px}
   .lb a.dl{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;background:var(--accent);color:#fff;cursor:pointer}
-  .lb #lbLinks{margin:-8px 0 18px} .lb #lbLinks:empty{display:none}
+  .lb .pub{padding:14px 0;border-top:1px solid rgba(255,255,255,.12)} .lb .pub:first-child{border-top:0;padding-top:0}
+  .lb .pub .date{margin-bottom:8px} .lb .pub .desc{margin:0 0 8px} .lb #lbPubs{margin-bottom:18px}
   .lb a.postlink{display:block;width:fit-content;color:#f2a283;margin:0 0 6px;font-size:15px}
   .lb .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.1);border:0;color:#fff;width:46px;height:46px;border-radius:50%;font-size:24px;cursor:pointer}
   .lb .nav:hover{background:rgba(255,255,255,.2)}
@@ -107,9 +108,7 @@
   </div>
   <div class="side">
     <h2 id="lbTitle"></h2>
-    <div class="date" id="lbDate"></div>
-    <p class="desc" id="lbDesc"></p>
-    <div id="lbLinks"></div>
+    <div id="lbPubs"></div>
     <div class="tagsbox" id="lbTags"></div>
     <div class="btns">
       <a class="dl" id="lbDlO" download hidden>Скачать оригинал</a>
@@ -224,19 +223,27 @@ function renderActive(){
 function openLb(i){
   lbIndex = i; const it = view[i]; if (!it) return;
   lbImg.src = full(it.f); lbImg.alt = it.t;
-  lbTitle.textContent = it.t; lbDate.textContent = fmtDate(it.d);
-  lbDesc.textContent = ''; lbDesc.hidden = !it.c;
-  if (it.c){ // текст поста: ссылки делаем кликабельными, остальное — как обычный текст
-    for (const part of it.c.split(/(https?:\/\/[^\s)]+)/)){
-      if (/^https?:\/\//.test(part)){ const a=document.createElement('a'); a.href=part; a.textContent=part; a.target='_blank'; a.rel='noopener'; lbDesc.appendChild(a); }
-      else lbDesc.appendChild(document.createTextNode(part));
+  lbTitle.textContent = it.t;
+  // публикации: дата — описание — ссылка, блоками друг под другом (p — список публикаций; у старых записей — одна из d/c/u/v)
+  const pubs = it.p && it.p.length ? it.p : [{d: it.d, c: it.c, u: it.u}].concat(it.v ? [{d: '', c: '', u: it.v}] : []);
+  lbPubs.innerHTML = '';
+  for (const pub of pubs){
+    const box = document.createElement('div'); box.className = 'pub';
+    if (pub.d){ const dt = document.createElement('div'); dt.className = 'date'; dt.textContent = fmtDate(pub.d); box.appendChild(dt); }
+    if (pub.c){ // текст поста: ссылки делаем кликабельными, остальное — как обычный текст
+      const p = document.createElement('p'); p.className = 'desc';
+      for (const part of pub.c.split(/(https?:\/\/[^\s)]+)/)){
+        if (/^https?:\/\//.test(part)){ const a=document.createElement('a'); a.href=part; a.textContent=part; a.target='_blank'; a.rel='noopener'; p.appendChild(a); }
+        else p.appendChild(document.createTextNode(part));
+      }
+      box.appendChild(p);
     }
-  }
-  lbLinks.innerHTML = '';
-  for (const url of [it.u, it.v].filter(Boolean)){   // u — пост (Telegram или ВК), v — то же фото во ВКонтакте
-    const a = document.createElement('a'); a.className = 'postlink'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
-    a.textContent = /vk\.com/.test(url) ? 'Смотреть фото в ВК →' : 'Открыть пост в Telegram →';
-    lbLinks.appendChild(a);
+    if (pub.u){
+      const a = document.createElement('a'); a.className = 'postlink'; a.href = pub.u; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = /vk\.com/.test(pub.u) ? 'Смотреть фото в ВК →' : 'Открыть пост в Telegram →';
+      box.appendChild(a);
+    }
+    if (box.childNodes.length) lbPubs.appendChild(box);
   }
   lbDl.href = full(it.f); lbDl.setAttribute('download', it.f);
   lbDlO.hidden = !it.o; lbDl.hidden = !!it.o;   // есть оригинал — только «Скачать оригинал», нет — обычное «Скачать»
@@ -280,7 +287,7 @@ sort.onchange = apply;
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown < view.length) renderMore(); }, {rootMargin:'800px'}).observe(sentinel);
 
 fetch('data.json?v=' + Date.now()).then(r => r.json()).then(data => {
-  ALL = data.map(it => ({...it, g: it.g || [], _hay: norm([it.t, (it.g||[]).join(' '), fmtDate(it.d), it.d, it.c||''].join(' '))}));
+  ALL = data.map(it => ({...it, g: it.g || [], _hay: norm([it.t, (it.g||[]).join(' '), fmtDate(it.d), it.d, it.c||'', ...(it.p||[]).map(p => (p.c||'') + ' ' + fmtDate(p.d||''))].join(' '))}));
   readHash(); apply();
 }).catch(() => { empty.hidden = false; empty.textContent = 'Не удалось загрузить список работ (data.json).'; });
 </script>

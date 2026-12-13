@@ -343,7 +343,7 @@ const edits = new Map(), dels = new Set();
 function renderList(){
   const words = norm($('eq').value).split(/\s+/).filter(Boolean);
   const items = DATA.slice().sort((a,b)=> a.d<b.d?1:a.d>b.d?-1:(b.n||0)-(a.n||0))
-    .filter(it => words.every(w => norm(it.t+' '+(it.g||[]).join(' ')+' '+fmtDate(it.d)+' '+(it.c||'')).includes(w)));
+    .filter(it => words.every(w => norm(it.t+' '+(it.g||[]).join(' ')+' '+fmtDate(it.d)+' '+(it.c||'')+' '+(it.p||[]).map(p=>p.c||'').join(' ')).includes(w)));
   const box = $('elist'); box.innerHTML='';
   if (!items.length){ box.innerHTML='<div class="muted">Пусто</div>'; updEdits(); return; }
   const frag = document.createDocumentFragment();
@@ -356,14 +356,31 @@ function renderList(){
     const cIn = row.querySelector('textarea');
     tIn.value = e.t ?? it.t; gIn.value = (e.g ?? it.g ?? []).join(', '); delIn.checked = dels.has(it.f);
     cIn.value = e.c ?? it.c ?? ''; uIn.value = e.u ?? it.u ?? '';
+    const pubIns = [];   // у карточек с несколькими публикациями (поле p) — описание и ссылка для каждой
+    if (it.p){
+      const more = row.querySelector('.more'); more.innerHTML = '';
+      (e.p ?? it.p).forEach(pub => {
+        const lab = document.createElement('div'); lab.className = 'muted'; lab.style.cssText = 'font-size:13px;margin:6px 0 2px';
+        lab.textContent = 'Публикация ' + fmtDate(pub.d || '');
+        const ta = document.createElement('textarea'); ta.rows = 3; ta.placeholder = 'Описание'; ta.value = pub.c || '';
+        const li = document.createElement('input'); li.type = 'text'; li.placeholder = 'Ссылка на пост'; li.value = pub.u || '';
+        more.append(lab, ta, li); pubIns.push({pub, ta, li});
+      });
+    }
     row.querySelector('.d').textContent = fmtDate(it.d);
     const mark = () => {
       const t = tIn.value.trim(), g = parseTags(gIn.value), c = cIn.value.trim(), u = uIn.value.trim();
+      if (it.p){
+        const p = pubIns.map(x => { const o = {...x.pub}; const c2 = x.ta.value.trim(), u2 = x.li.value.trim();
+          if (c2) o.c = c2; else delete o.c; if (u2) o.u = u2; else delete o.u; return o; });
+        if (t !== it.t || g.join('|') !== (it.g||[]).join('|') || JSON.stringify(p) !== JSON.stringify(it.p)) edits.set(it.f, {t, g, p}); else edits.delete(it.f);
+      } else
       if (t !== it.t || g.join('|') !== (it.g||[]).join('|') || c !== (it.c||'') || u !== (it.u||'')) edits.set(it.f, {t, g, c, u}); else edits.delete(it.f);
       delIn.checked ? dels.add(it.f) : dels.delete(it.f);
       row.classList.toggle('changed', edits.has(it.f)); row.classList.toggle('del', delIn.checked); updEdits();
     };
     tIn.oninput = gIn.oninput = cIn.oninput = uIn.oninput = delIn.onchange = mark;
+    for (const x of pubIns) x.ta.oninput = x.li.oninput = mark;
     attachSuggest(gIn, row.querySelector('.sugg'));
     row.classList.toggle('changed', edits.has(it.f)); row.classList.toggle('del', dels.has(it.f));
     frag.appendChild(row);
@@ -387,6 +404,7 @@ $('publishEdits').onclick = async () => {
       const data = fresh.filter(it => { if (dels.has(it.f)){ if (!yaOn()) removed.push('img/f/'+it.f, 'img/t/'+it.f); return false; } return true; })
         .map(it => { if (!edits.has(it.f)) return it;
           const e = edits.get(it.f), n = {...it, t:e.t, g:e.g};
+          if (e.p){ n.p = e.p; return n; }
           if (e.c) n.c = e.c; else delete n.c;
           if (e.u) n.u = e.u; else delete n.u;
           return n; });
