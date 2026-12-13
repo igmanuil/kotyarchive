@@ -17,6 +17,8 @@
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   header{max-width:1280px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
   h1{margin:0;font-size:28px;letter-spacing:-.01em}
+  .gh{margin-left:auto;align-self:center;display:flex;opacity:.55;transition:opacity .15s}
+  .gh:hover{opacity:1} .gh img{width:28px;height:28px;display:block}
   .sub{color:var(--muted)}
   .tg{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600}
   .controls{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -78,6 +80,7 @@
   <h1 id="title"></h1>
   <span class="sub" id="subtitle"></span>
   <a class="tg" id="tg" target="_blank" rel="noopener" hidden>Канал в Telegram →</a>
+  <a class="gh" href="https://github.com/igmanuil/kotyarchive" target="_blank" rel="noopener" title="Исходный код сайта на GitHub" aria-label="Исходный код сайта на GitHub"><img src="github.svg" alt="GitHub"></a>
 </header>
 <div class="controls"><div class="controls-inner">
   <label class="search">🔍<input id="q" type="search" placeholder="Поиск по названию, тегам, описанию или дате…" autocomplete="off"></label>
@@ -232,7 +235,7 @@ function openLb(i){
   lbLinks.innerHTML = '';
   for (const url of [it.u, it.v].filter(Boolean)){   // u — пост (Telegram или ВК), v — то же фото во ВКонтакте
     const a = document.createElement('a'); a.className = 'postlink'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
-    a.textContent = /vk\.com/.test(url) ? 'Открыть фото во ВКонтакте →' : 'Открыть пост в Telegram →';
+    a.textContent = /vk\.com/.test(url) ? 'Смотреть фото в ВК →' : 'Открыть пост в Telegram →';
     lbLinks.appendChild(a);
   }
   lbDl.href = full(it.f); lbDl.setAttribute('download', it.f);
