@@ -25,10 +25,29 @@ jobs:
         uses: actions/checkout@v5
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      # Сайт собирается в папку _site: все файлы репозитория, кроме карточек и служебных,
+      # плюс data.json, склеенный из cards/*.json, и build.json с номером коммита, из которого он собран.
+      # Если папки cards ещё нет — остаётся data.json из репозитория, как раньше.
+      - name: Build data.json from cards
+        run: |
+          python3 - <<'PY'
+          import json, glob, os, shutil
+          shutil.copytree('.', '_site', ignore=shutil.ignore_patterns('.git', '.github', 'cards', '_site', '*.bat', '*.py'))
+          files = sorted(glob.glob('cards/*.json'))
+          if files:
+              items = [json.load(open(p, encoding='utf-8')) for p in files]
+              with open('_site/data.json', 'w', encoding='utf-8') as f:
+                  f.write('[\n' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in items) + '\n]\n')
+              print('карточек:', len(items))
+          else:
+              print('папки cards нет — оставлен data.json из репозитория')
+          with open('_site/build.json', 'w') as f:
+              json.dump({'sha': os.environ['GITHUB_SHA']}, f)
+          PY
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: '.'
+          path: '_site'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
