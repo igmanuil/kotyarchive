@@ -14,6 +14,7 @@
     :root{ --bg:#17150f; --card:#221f19; --ink:#efe9df; --muted:#a29a8e; --line:#3a352c; --accent:#e5784f; --accent-soft:#3d2a20; }
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   header{max-width:1280px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
   h1{margin:0;font-size:28px;letter-spacing:-.01em}
@@ -55,15 +56,15 @@
   .lb h2{margin:0 0 6px;font-size:20px;font-weight:600}
   .lb .date{color:#a9a196;margin-bottom:16px}
   .lb .chip{background:#2c2822;border-color:#3d372f;color:#f3ede4}
-  .lb .tagsbox{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+  .lb .tagsbox{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;align-items:center}
   .lb .desc{white-space:pre-line;line-height:1.5;margin:0 0 18px;color:#e7e0d5;font-size:15px}
   .lb .desc a{color:#f2a283}
   .lb [hidden]{display:none!important}
-  .lb .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .lb .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .lb a.dl{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;background:var(--accent);color:#fff;cursor:pointer}
   .lb .pub{padding:14px 0;border-top:1px solid rgba(255,255,255,.12)} .lb .pub:first-child{border-top:0;padding-top:0}
   .lb .pub .date{margin-bottom:8px} .lb .pub .desc{margin:0 0 8px} .lb #lbPubs{margin-bottom:18px}
-  .lb a.postlink{display:block;width:fit-content;color:#f2a283;margin:0 0 6px;font-size:15px}
+  .lb a.postlink{display:inline-block;width:fit-content;color:#f2a283;margin:0 0 6px;font-size:15px}
   .lb .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.1);border:0;color:#fff;width:46px;height:46px;border-radius:50%;font-size:24px;cursor:pointer}
   .lb .nav:hover{background:rgba(255,255,255,.2)}
   .lb .prev{left:14px}.lb .next{right:14px}
@@ -74,11 +75,49 @@
     .lb .side{max-height:40vh}
     .lb .stage img{max-height:calc(60vh - 40px)}
   }
+  /* ---------- правка (видна только после входа через admin.html) ---------- */
+  .addbtn{align-self:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--accent);font:600 20px/1 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 2px}
+  .addbtn:hover{border-color:var(--accent)}
+  .pen{background:none;border:0;padding:0 2px;margin-left:6px;color:inherit;opacity:.4;cursor:pointer;vertical-align:-2px;line-height:1}
+  .pen:hover{opacity:1} .pen svg{width:14px;height:14px;display:block}
+  .lb .ghost{background:none;border:0;padding:0;font:inherit;font-size:14px;color:#8a8278;cursor:pointer;display:block;margin:0 0 6px}
+  .lb .ghost:hover{color:#f3ede4}
+  .lb .ghost.inline{display:inline;margin:0}
+  .lb .edit{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;margin:0 0 8px}
+  .lb .edit input,.lb .edit textarea{flex:1 1 180px;min-width:0;font:inherit;font-size:15px;color:#f3ede4;background:#2c2822;border:1px solid #3d372f;border-radius:8px;padding:5px 8px}
+  .lb .edit textarea{flex-basis:100%;min-height:90px;resize:vertical;line-height:1.45}
+  .lb .edit input:focus,.lb .edit textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .lb .edit .ok,.lb .edit .no{border:1px solid #3d372f;background:#2c2822;color:#f3ede4;border-radius:999px;font:inherit;font-size:14px;padding:4px 11px;cursor:pointer}
+  .lb .edit .ok{background:var(--accent);border-color:var(--accent);color:#fff}
+  .lb h2 .edit input{font-size:18px;font-weight:600}
+  .lb .chip .x{margin-left:6px;color:#a9a196}
+  .lb .tagsbox .edit{flex-basis:100%;margin:2px 0 0}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:#2c2822;color:#f3ede4;border-radius:999px;padding:7px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+  .toast.err{background:#7a2a20}
+  .addlg{position:fixed;inset:0;z-index:40;background:rgba(12,10,8,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
+  .addlg .box{background:var(--card);color:var(--ink);border-radius:14px;max-width:820px;width:100%;padding:20px}
+  .addlg h2{margin:0 0 10px;font-size:20px}
+  .addlg button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 13px}
+  .addlg button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .addlg button:disabled{opacity:.5;cursor:default}
+  .addlg .drop{border:2px dashed var(--line);border-radius:12px;padding:24px;text-align:center;color:var(--muted);cursor:pointer}
+  .addlg .drop.over{border-color:var(--accent);color:var(--accent)}
+  .addlg .card{display:grid;grid-template-columns:110px 1fr auto;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .addlg .card img{width:110px;height:110px;object-fit:cover;border-radius:8px}
+  .addlg .fields{display:grid;grid-template-columns:150px 1fr;gap:6px 10px}
+  .addlg .fields .wide{grid-column:1/-1}
+  .addlg label{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+  .addlg input,.addlg textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+  .addlg .x{border:0;background:none;color:var(--muted);font-size:22px;padding:0 6px}
+  .addlg .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .addlg .msg{color:var(--muted);font-size:14px}
+  @media (max-width:600px){.addlg .card{grid-template-columns:70px 1fr auto}.addlg .card img{width:70px;height:70px}.addlg .fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
   <h1 id="title"></h1>
+  <button class="addbtn" id="edAdd" title="Добавить картинки" aria-label="Добавить картинки" hidden>+</button>
   <span class="sub" id="subtitle"></span>
   <a class="tg" id="tg" target="_blank" rel="noopener" hidden>Канал в Telegram →</a>
   <a class="gh" href="https://github.com/igmanuil/kotyarchive" target="_blank" rel="noopener" title="Исходный код сайта на GitHub" aria-label="Исходный код сайта на GitHub"><img src="github.svg" alt="GitHub"></a>
@@ -117,6 +156,23 @@
   </div>
 </div>
 
+<!-- окно добавления картинок — открывается плюсиком у заголовка, только после входа -->
+<datalist id="allTags"></datalist>
+<div class="addlg" id="addDlg" hidden>
+  <div class="box">
+    <h2>Добавить картинки</h2>
+    <div class="drop" id="addDrop">Перетащи картинки сюда или нажми, чтобы выбрать файлы<br><small>Для сайта картинка уменьшается до 1600 px, оригинал сохраняется как есть</small></div>
+    <input type="file" id="addFile" accept="image/*" multiple hidden>
+    <div id="addCards"></div>
+    <div class="actions">
+      <button class="primary" id="addPublish" disabled>Опубликовать</button>
+      <button id="addClose">Закрыть</button>
+      <span class="msg" id="addMsg"></span>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
 <script>
 const S = window.SITE || {};
 document.title = S.title || 'Архив';
@@ -125,10 +181,15 @@ subtitle.textContent = S.subtitle || '';
 if (S.telegram) { tg.href = S.telegram; tg.hidden = false; }
 
 const norm = s => (s||'').toLowerCase().replace(/ё/g,'е');
-const fmtDate = iso => iso.split('-').reverse().join('.');
+const fmtDate = iso => (iso||'').split('-').reverse().join('.');
 const IMG = S.imgBase || 'img/';   // где лежат картинки: папка img рядом или бакет в Яндексе (config.js)
 const thumb = f => IMG + 't/' + encodeURIComponent(f);
 const full = f => IMG + 'f/' + encodeURIComponent(f);
+
+// Правка включается, только если в этом браузере через admin.html введены и проверены ключи.
+// Ключи лежат в localStorage этого браузера; в коде сайта их нет, без них карандашей и плюсика не видно.
+const LS = k => localStorage.getItem(k) || '';
+const ED = !!(LS('kf_editor') === '1' && LS('gh_token') && LS('gh_owner') && LS('gh_repo'));
 
 let ALL = [], view = [], shown = 0, selTags = new Set(), showAllTags = false, lbIndex = -1;
 const PAGE = 120, TOP_TAGS = 24;
@@ -170,7 +231,7 @@ function renderMore(){
   for (let i = shown; i < end; i++){
     const it = view[i];
     const el = document.createElement('div');
-    el.className = 'item'; el.tabIndex = 0; el.dataset.i = i;
+    el.className = 'item'; el.tabIndex = 0; el.dataset.i = i; el.dataset.f = it.f;
     el.innerHTML = `<img loading="lazy" alt=""><div class="cap"><b></b><span></span></div>`;
     el.querySelector('img').src = thumb(it.f);
     el.querySelector('img').alt = it.t;
@@ -219,42 +280,86 @@ function renderActive(){
   active.appendChild(r);
 }
 
-// lightbox
+// ---------- окно картинки ----------
+// публикации: у новых записей список p, у старых — одиночные d/c/u и ссылка на ВК v
+const pubsOf = it => (it.p && it.p.length ? it.p : [{d: it.d, c: it.c, u: it.u}].concat(it.v ? [{d: '', u: it.v}] : [])).map(p => ({...p}));
+
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+function pen(onclick, label){ const b = el('button', 'pen'); b.type = 'button'; b.title = label || 'Изменить'; b.innerHTML = PEN; b.onclick = e => { e.stopPropagation(); onclick(); }; return b; }
+function ghost(text, onclick, inline){ const b = el('button', 'ghost' + (inline ? ' inline' : ''), text); b.type = 'button'; b.onclick = onclick; return b; }
+function linkify(p, text){
+  for (const part of text.split(/(https?:\/\/[^\s)]+)/)){
+    if (/^https?:\/\//.test(part)){ const a = el('a', '', part); a.href = part; a.target = '_blank'; a.rel = 'noopener'; p.appendChild(a); }
+    else p.appendChild(document.createTextNode(part));
+  }
+}
+
+let editing = null;   // какое поле сейчас правится: {k:'title'} | {k:'tags'} | {k:'pub', i, f:'d'|'c'|'u'}
+function drawSide(it){
+  // заголовок
+  lbTitle.innerHTML = '';
+  if (editing?.k === 'title') lbTitle.appendChild(editor(it, 'text', it.t, v => { if (!v.trim()) return false; it.t = v.trim(); }));
+  else { lbTitle.append(it.t); if (ED) lbTitle.appendChild(pen(() => startEdit(it, {k:'title'}), 'Изменить название')); }
+
+  // публикации: дата — описание — ссылка
+  const pubs = pubsOf(it);
+  lbPubs.innerHTML = '';
+  pubs.forEach((pub, i) => {
+    const box = el('div', 'pub');
+    const isEd = f => editing?.k === 'pub' && editing.i === i && editing.f === f;
+    const set = f => v => { pubs[i][f] = v.trim(); setPubs(it, pubs); };
+    // дата
+    if (isEd('d')) box.appendChild(editor(it, 'date', pub.d, set('d')));
+    else if (pub.d || ED){
+      const dt = el('div', 'date', pub.d ? fmtDate(pub.d) : '');
+      if (ED){ if (!pub.d) dt.appendChild(ghost('добавить дату', () => startEdit(it, {k:'pub', i, f:'d'}), true));
+        else dt.appendChild(pen(() => startEdit(it, {k:'pub', i, f:'d'}), 'Изменить дату')); }
+      box.appendChild(dt);
+    }
+    // описание
+    if (isEd('c')) box.appendChild(editor(it, 'area', pub.c, set('c')));
+    else if (pub.c){
+      const p = el('p', 'desc'); linkify(p, pub.c);
+      if (ED) p.appendChild(pen(() => startEdit(it, {k:'pub', i, f:'c'}), 'Изменить описание'));
+      box.appendChild(p);
+    } else if (ED) box.appendChild(ghost('+ описание', () => startEdit(it, {k:'pub', i, f:'c'})));
+    // ссылка
+    if (isEd('u')) box.appendChild(editor(it, 'text', pub.u, set('u'), 'https://t.me/Kotiaforge/…'));
+    else if (pub.u){
+      const a = el('a', 'postlink', /vk\.com/.test(pub.u) ? 'Смотреть фото в ВК →' : 'Открыть пост в Telegram →');
+      a.href = pub.u; a.target = '_blank'; a.rel = 'noopener';
+      const line = el('div'); line.appendChild(a);
+      if (ED) line.appendChild(pen(() => startEdit(it, {k:'pub', i, f:'u'}), 'Изменить ссылку'));
+      box.appendChild(line);
+    } else if (ED) box.appendChild(ghost('+ ссылка на пост', () => startEdit(it, {k:'pub', i, f:'u'})));
+    if (box.childNodes.length) lbPubs.appendChild(box);
+  });
+  if (ED) lbPubs.appendChild(ghost('+ публикация', () => { pubs.push({d: today()}); setPubs(it, pubs); saveItem(it); startEdit(it, {k:'pub', i: pubs.length - 1, f:'c'}); }));
+
+  // теги
+  lbTags.innerHTML = '';
+  if (editing?.k === 'tags') tagEditor(it);
+  else {
+    for (const t of it.g){
+      const b = el('button', 'chip', '#' + t);
+      b.onclick = () => { closeLb(); selTags = new Set([t]); q.value=''; apply(); scrollTo({top:0}); };
+      lbTags.appendChild(b);
+    }
+    if (ED) lbTags.appendChild(it.g.length ? pen(() => startEdit(it, {k:'tags'}), 'Изменить теги') : ghost('+ теги', () => startEdit(it, {k:'tags'}), true));
+  }
+  lbDel.hidden = !ED;
+}
+
 function openLb(i){
   lbIndex = i; const it = view[i]; if (!it) return;
+  editing = null;
   lbImg.src = full(it.f); lbImg.alt = it.t;
-  lbTitle.textContent = it.t;
-  // публикации: дата — описание — ссылка, блоками друг под другом (p — список публикаций; у старых записей — одна из d/c/u/v)
-  const pubs = it.p && it.p.length ? it.p : [{d: it.d, c: it.c, u: it.u}].concat(it.v ? [{d: '', c: '', u: it.v}] : []);
-  lbPubs.innerHTML = '';
-  for (const pub of pubs){
-    const box = document.createElement('div'); box.className = 'pub';
-    if (pub.d){ const dt = document.createElement('div'); dt.className = 'date'; dt.textContent = fmtDate(pub.d); box.appendChild(dt); }
-    if (pub.c){ // текст поста: ссылки делаем кликабельными, остальное — как обычный текст
-      const p = document.createElement('p'); p.className = 'desc';
-      for (const part of pub.c.split(/(https?:\/\/[^\s)]+)/)){
-        if (/^https?:\/\//.test(part)){ const a=document.createElement('a'); a.href=part; a.textContent=part; a.target='_blank'; a.rel='noopener'; p.appendChild(a); }
-        else p.appendChild(document.createTextNode(part));
-      }
-      box.appendChild(p);
-    }
-    if (pub.u){
-      const a = document.createElement('a'); a.className = 'postlink'; a.href = pub.u; a.target = '_blank'; a.rel = 'noopener';
-      a.textContent = /vk\.com/.test(pub.u) ? 'Смотреть фото в ВК →' : 'Открыть пост в Telegram →';
-      box.appendChild(a);
-    }
-    if (box.childNodes.length) lbPubs.appendChild(box);
-  }
+  drawSide(it);
   lbDl.href = full(it.f); lbDl.setAttribute('download', it.f);
   lbDlO.hidden = !it.o; lbDl.hidden = !!it.o;   // есть оригинал — только «Скачать оригинал», нет — обычное «Скачать»
   if (it.o){ lbDlO.href = IMG + 'o/' + encodeURIComponent(it.o);
     lbDlO.setAttribute('download', it.f.replace(/\.[^.]+$/, '') + (it.o.match(/\.[^.]+$/)||['.jpg'])[0]); }
-  lbTags.innerHTML = '';
-  for (const t of it.g){
-    const b = document.createElement('button'); b.className='chip'; b.textContent = '#'+t;
-    b.onclick = () => { closeLb(); selTags = new Set([t]); q.value=''; apply(); scrollTo({top:0}); };
-    lbTags.appendChild(b);
-  }
   lb.classList.add('open'); document.body.style.overflow='hidden';
   // preload neighbours
   [i-1,i+1].forEach(j => { if (view[j]) new Image().src = full(view[j].f); });
@@ -271,7 +376,7 @@ for (const btn of [lbDl, lbDlO]) btn.addEventListener('click', async e => {
   } catch { window.open(btn.href, '_blank'); }
   btn.textContent = label;
 });
-function closeLb(){ lb.classList.remove('open'); document.body.style.overflow=''; lbIndex=-1; }
+function closeLb(){ lb.classList.remove('open'); document.body.style.overflow=''; lbIndex=-1; editing = null; }
 function step(d){ if (lbIndex<0) return; const j = (lbIndex + d + view.length) % view.length; openLb(j); }
 
 grid.addEventListener('click', e => { const el = e.target.closest('.item'); if (el) openLb(+el.dataset.i); });
@@ -280,15 +385,244 @@ lbClose.onclick = closeLb; lbPrev.onclick = () => step(-1); lbNext.onclick = () 
 lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('stage')) closeLb(); });
 document.addEventListener('keydown', e => {
   if (!lb.classList.contains('open')) return;
+  if (e.target.closest && e.target.closest('input, textarea')) return;   // печатают в поле — стрелки не листают
   if (e.key==='Escape') closeLb(); else if (e.key==='ArrowLeft') step(-1); else if (e.key==='ArrowRight') step(1);
 });
 let tmr; q.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(apply, 150); });
 sort.onchange = apply;
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown < view.length) renderMore(); }, {rootMargin:'800px'}).observe(sentinel);
 
-fetch('data.json?v=' + Date.now()).then(r => r.json()).then(data => {
-  ALL = data.map(it => ({...it, g: it.g || [], _hay: norm([it.t, (it.g||[]).join(' '), fmtDate(it.d), it.d, it.c||'', ...(it.p||[]).map(p => (p.c||'') + ' ' + fmtDate(p.d||''))].join(' '))}));
+const withHay = it => { it.g = it.g || []; it._hay = norm([it.t, it.g.join(' '), fmtDate(it.d), it.d, it.c||'', ...(it.p||[]).map(p => (p.c||'') + ' ' + fmtDate(p.d||''))].join(' ')); return it; };
+
+// ====================== правка ======================
+const GHC = {owner:LS('gh_owner'), repo:LS('gh_repo'), branch:LS('gh_branch') || 'main', token:LS('gh_token')};
+const GH_API = LS('gh_api') || 'https://api.github.com';
+const YA_BUCKET = S.yandexBucket || '';
+const lbDel = ghost('удалить карточку', () => deleteItem(view[lbIndex]), true);
+lbDel.hidden = true; lbDel.style.marginLeft = 'auto';
+document.querySelector('.lb .btns').appendChild(lbDel);
+
+async function gh(path, opts={}){
+  const r = await fetch(`${GH_API}/repos/${GHC.owner}/${GHC.repo}${path}`, {...opts, cache:'no-store', headers:{   // no-store: браузер не должен отдавать старый ответ из кэша
+    'Authorization':'Bearer '+GHC.token, 'Accept': opts.accept || 'application/vnd.github+json',
+    'X-GitHub-Api-Version':'2022-11-28', ...(opts.body?{'Content-Type':'application/json'}:{}) }});
+  if (!r.ok){ let t=''; try{ t=(await r.json()).message }catch{} throw new Error(`GitHub ответил ${r.status}${t?': '+t:''}`); }
+  return opts.raw ? r.text() : r.json();
+}
+const gitData = async () => JSON.parse(await gh(`/contents/data.json?ref=${encodeURIComponent(GHC.branch)}`, {accept:'application/vnd.github.raw+json', raw:true}));
+const utf8b64 = s => { const b = new TextEncoder().encode(s); let bin=''; for (let i=0;i<b.length;i+=0x8000) bin += String.fromCharCode(...b.subarray(i,i+0x8000)); return btoa(bin); };
+// один коммит: берём свежий data.json из репозитория, применяем к нему изменение и записываем
+// если ветка успела сдвинуться (GitHub: «Update is not a fast forward») — перечитываем и пробуем ещё раз
+async function commit(message, change){
+  for (let k = 1; ; k++){
+    try { return await commitOnce(message, change); }
+    catch(e){ if (k >= 4 || !/fast forward|409|422/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500 * k)); }
+  }
+}
+async function commitOnce(message, change){
+  const ref = await gh(`/git/ref/heads/${encodeURIComponent(GHC.branch)}`), head = ref.object.sha;
+  const base = await gh(`/git/commits/${head}`);
+  const data = change(await gitData());
+  const blob = await gh('/git/blobs', {method:'POST', body: JSON.stringify({content: utf8b64('[\n' + data.map(it => JSON.stringify(it)).join(',\n') + '\n]\n'), encoding:'base64'})});
+  const tree = await gh('/git/trees', {method:'POST', body: JSON.stringify({base_tree: base.tree.sha, tree:[{path:'data.json', mode:'100644', type:'blob', sha:blob.sha}]})});
+  const c = await gh('/git/commits', {method:'POST', body: JSON.stringify({message, tree:tree.sha, parents:[head]})});
+  await gh(`/git/refs/heads/${encodeURIComponent(GHC.branch)}`, {method:'PATCH', body: JSON.stringify({sha:c.sha})});
+  return c.sha;
+}
+let yaClient = null;
+async function yaPut(key, blob){
+  if (!yaClient){
+    const { AwsClient } = await import('https://cdn.jsdelivr.net/npm/aws4fetch@1/dist/aws4fetch.esm.mjs');
+    yaClient = new AwsClient({accessKeyId:LS('ya_key'), secretAccessKey:LS('ya_secret'), service:'s3', region:'ru-central1'});
+  }
+  const r = await yaClient.fetch(`https://storage.yandexcloud.net/${YA_BUCKET}/${key}`, {method:'PUT', body:blob,
+    headers:{'Content-Type': blob.type || 'image/jpeg', 'Cache-Control':'public, max-age=31536000'}});
+  if (!r.ok){ let t=''; try{ t=(await r.text()).match(/<Message>(.*?)<\/Message>/)?.[1]||'' }catch{} throw new Error(`Яндекс ответил ${r.status}${t?': '+t:''}`); }
+}
+const clean = it => { const o = {}; for (const k in it) if (!k.startsWith('_')) o[k] = it[k]; return o; };
+const parseTags = s => [...new Set(String(s).split(',').map(t => norm(t).trim().replace(/\s+/g,' ')).filter(Boolean))];
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+function refreshTagList(){ allTags.innerHTML = ''; for (const [t] of tagCounts(ALL)){ const o = document.createElement('option'); o.value = t; allTags.appendChild(o); } }
+// перерисовать сетку, но остаться на том же месте страницы
+function reapply(){ const y = scrollY; apply(); while (document.documentElement.scrollHeight < y + innerHeight * 2 && shown < view.length) renderMore(); scrollTo(0, y); }
+
+// маленькое сообщение внизу — только когда что-то сохраняется
+let toastT;
+function toast(msg, cls, ms){ clearTimeout(toastT); toastEl.textContent = msg; toastEl.className = 'toast' + (cls ? ' ' + cls : ''); toastEl.hidden = false;
+  if (ms) toastT = setTimeout(() => toastEl.hidden = true, ms); }
+const toastEl = document.getElementById('toast');
+
+// каждая правка сохраняется сразу; коммиты идут по очереди, чтобы не мешать друг другу
+let queue = Promise.resolve(), pending = 0;
+function persist(message, change){
+  pending++; toast('Сохраняю…');
+  queue = queue.then(() => commit(message, change)).then(
+    () => { if (--pending === 0) toast('Сохранено', '', 1800); },
+    e => { pending--; toast('Не сохранилось: ' + e.message + '. Правка видна только у тебя — обнови страницу и попробуй ещё раз.', 'err', 9000); });
+}
+function saveItem(it){
+  withHay(it);
+  const card = grid.querySelector(`.item[data-f="${CSS.escape(it.f)}"]`);
+  if (card){ card.querySelector('b').textContent = it.t; card.querySelector('span').textContent = fmtDate(it.d); card.querySelector('img').alt = it.t; }
+  persist(`Правка: ${it.t}`, fresh => fresh.map(x => x.f === it.f ? clean(it) : x));
+}
+// список публикаций записываем в p; старые одиночные поля убираем; дата карточки — самая ранняя дата публикаций
+function setPubs(it, pubs){
+  it.p = pubs.map(p => { const o = {}; if (p.d) o.d = p.d; if (p.c) o.c = p.c; if (p.u) o.u = p.u; return o; }).filter(o => o.d || o.c || o.u);
+  delete it.c; delete it.u; delete it.v;
+  const ds = it.p.map(p => p.d).filter(Boolean).sort(); if (ds.length) it.d = ds[0];
+}
+function startEdit(it, what){ editing = what; drawSide(it); lb.querySelector('.side .edit input, .side .edit textarea')?.focus(); }
+function stopEdit(it){ editing = null; drawSide(it); }
+
+// поле правки с кнопками ✓ и ✕: Enter (в описании Ctrl+Enter) — сохранить, Esc — отменить
+function editor(it, type, value, onSave, placeholder){
+  const box = el('div', 'edit');
+  const inp = type === 'area' ? el('textarea') : el('input');
+  if (type !== 'area') inp.type = type;
+  inp.value = value || ''; if (placeholder) inp.placeholder = placeholder;
+  const ok = el('button', 'ok', '✓'), no = el('button', 'no', '✕');
+  ok.type = no.type = 'button'; ok.title = 'Сохранить'; no.title = 'Отменить';
+  const save = () => {
+    if (inp.value === (value || '')) return stopEdit(it);
+    if (onSave(inp.value) === false) return inp.focus();
+    saveItem(it); stopEdit(it);
+  };
+  ok.onclick = save; no.onclick = () => stopEdit(it);
+  inp.onkeydown = e => {
+    if (e.key === 'Escape'){ e.preventDefault(); stopEdit(it); }
+    else if (e.key === 'Enter' && (type !== 'area' || e.ctrlKey || e.metaKey)){ e.preventDefault(); save(); }
+  };
+  box.append(inp, ok, no); return box;
+}
+// теги: крестик убирает тег, в поле вписывается новый (Enter или запятая), ✓ сохраняет
+function tagEditor(it){
+  let list = it.g.slice();
+  const draw = () => {
+    lbTags.innerHTML = '';
+    for (const t of list){
+      const c = el('button', 'chip', '#' + t); c.type = 'button'; c.title = 'Убрать тег';
+      c.appendChild(el('span', 'x', '×')); c.onclick = () => { list = list.filter(x => x !== t); draw(); inp.focus(); };
+      lbTags.appendChild(c);
+    }
+    lbTags.appendChild(box);
+  };
+  const box = el('div', 'edit');
+  const inp = el('input'); inp.type = 'text'; inp.placeholder = 'новый тег'; inp.setAttribute('list', 'allTags');
+  const ok = el('button', 'ok', '✓'), no = el('button', 'no', '✕'); ok.type = no.type = 'button';
+  const addTyped = () => { const add = parseTags(inp.value).filter(t => !list.includes(t)); inp.value = ''; if (add.length){ list = list.concat(add); draw(); inp.focus(); } };
+  const save = () => { addTyped(); if (list.join('|') !== it.g.join('|')){ it.g = list; saveItem(it); refreshTagList(); } stopEdit(it); };
+  inp.onkeydown = e => {
+    if (e.key === 'Escape'){ e.preventDefault(); stopEdit(it); }
+    else if (e.key === ','){ e.preventDefault(); addTyped(); }
+    else if (e.key === 'Enter'){ e.preventDefault(); inp.value.trim() ? addTyped() : save(); }
+  };
+  inp.addEventListener('change', () => { if (inp.value.trim() && TAGSET.has(norm(inp.value.trim()))) addTyped(); });   // выбрали подсказку
+  ok.onclick = save; no.onclick = () => stopEdit(it);
+  box.append(inp, ok, no);
+  draw();
+}
+let TAGSET = new Set();
+
+function deleteItem(it){
+  if (!it || !confirm(`Удалить «${it.t}» с сайта? Вернуть можно только через историю GitHub.`)) return;
+  ALL = ALL.filter(x => x !== it);
+  closeLb(); reapply();
+  persist(`Удалено: ${it.t}`, fresh => fresh.filter(x => x.f !== it.f));
+}
+addEventListener('beforeunload', e => { if (pending){ e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- добавление картинок (плюсик у заголовка) ----------
+let NEW = [], adding = false;
+function slug(s){ return norm(s).replace(/[^\p{L}\p{N}\s-]/gu,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-').slice(0,70).replace(/^-|-$/g,'') || 'kartinka'; }
+function uniqueName(d, title, taken){ const base = fmtDate(d).replace(/\./g,'-') + '_' + slug(title); let n = base + '.jpg', i = 2; while (taken.has(n)) n = `${base}-${i++}.jpg`; taken.add(n); return n; }
+function loadImg(file){ return new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('не открылся файл ' + file.name)); im.src = URL.createObjectURL(file); }); }
+function toJpeg(img, maxSide, q){
+  const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth*k), h = Math.round(img.naturalHeight*k);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h); ctx.drawImage(img,0,0,w,h);
+  return new Promise(ok => cv.toBlob(ok, 'image/jpeg', q));
+}
+function updNew(){ addPublish.disabled = adding || !NEW.length; if (!adding) addMsg.textContent = NEW.length ? `К публикации: ${NEW.length}` : ''; }
+function addFiles(list){
+  for (const file of list){
+    if (!file.type.startsWith('image/')){ addMsg.textContent = 'Пропущен файл не-картинка: ' + file.name; continue; }
+    const card = el('div', 'card');
+    const url = URL.createObjectURL(file);
+    card.innerHTML = `<img alt=""><div class="fields">
+        <div><label>Дата</label><input type="date"></div>
+        <div><label>Название</label><input type="text" placeholder="например: кот с букетом мечей"></div>
+        <div class="wide"><label>Теги через запятую</label><input type="text" placeholder="кот, рисунок"></div>
+        <div class="wide"><label>Описание (текст поста, необязательно)</label><textarea rows="2"></textarea></div>
+        <div class="wide"><label>Ссылка на пост (необязательно)</label><input type="text" placeholder="https://t.me/Kotiaforge/1234"></div></div>
+      <button class="x" type="button" title="Убрать">×</button>`;
+    card.querySelector('img').src = url;
+    const [dateEl, titleEl, tagsEl, linkEl] = card.querySelectorAll('input'), descEl = card.querySelector('textarea');
+    dateEl.value = today();
+    const rec = {file, url, dateEl, titleEl, tagsEl, descEl, linkEl, card};
+    card.querySelector('.x').onclick = () => { NEW = NEW.filter(r => r !== rec); card.remove(); URL.revokeObjectURL(url); updNew(); };
+    addCards.appendChild(card); NEW.push(rec);
+  }
+  updNew(); NEW.at(-1)?.titleEl.focus();
+}
+async function publishNew(){
+  const missing = NEW.filter(r => !r.titleEl.value.trim());
+  if (missing.length){ missing[0].titleEl.focus(); addMsg.textContent = `У ${missing.length} картинок нет названия.`; return; }
+  if (!YA_BUCKET){ addMsg.textContent = 'В config.js не указан бакет Яндекса (yandexBucket).'; return; }
+  adding = true; pending++; updNew(); addClose.disabled = true;
+  try {
+    const taken = new Set((await gitData()).map(it => it.f).concat(ALL.map(it => it.f)));
+    const items = [];
+    for (const [k, r] of NEW.entries()){
+      addMsg.textContent = `Загружаю ${k+1} из ${NEW.length}…`;
+      const img = await loadImg(r.file);
+      const d = r.dateEl.value || today(), t = r.titleEl.value.trim();
+      const name = uniqueName(d, t, taken);
+      const ext = ((r.file.name.match(/\.[^.]+$/) || ['.jpg'])[0]).toLowerCase();
+      const orig = name.replace(/\.jpg$/, '') + ext;
+      await yaPut('f/' + name, await toJpeg(img, 1600, .88));
+      await yaPut('t/' + name, await toJpeg(img, 520, .82));
+      await yaPut('o/' + orig, r.file);
+      const it = {f: name, d, t, g: parseTags(r.tagsEl.value), o: orig};
+      const c = r.descEl.value.trim(), u = r.linkEl.value.trim();
+      if (c || u) it.p = [Object.assign({d}, c ? {c} : {}, u ? {u} : {})];
+      items.push(it);
+    }
+    addMsg.textContent = 'Записываю в список работ…';
+    await (queue = queue.then(() => commit(`Добавлено с сайта: ${items.length}`, fresh => {
+      let maxN = fresh.reduce((m, it) => Math.max(m, it.n || 0), 0);
+      for (const it of items) it.n = ++maxN;
+      return fresh.concat(items);
+    })));
+    for (const it of items) ALL.push(withHay({...it}));
+    for (const r of NEW){ r.card.remove(); URL.revokeObjectURL(r.url); } NEW = [];
+    refreshTagList(); reapply();
+    addMsg.textContent = `Опубликовано: ${items.length}. Для всех сайт обновится через 1–2 минуты.`;
+  } catch(e){ addMsg.textContent = 'Ошибка: ' + e.message + ' — можно повторить, уже загруженные файлы не помешают.'; queue = Promise.resolve(); }
+  adding = false; pending--; addClose.disabled = false; addPublish.disabled = !NEW.length;
+}
+if (ED){
+  edAdd.hidden = false;
+  edAdd.onclick = () => { addDlg.hidden = false; document.body.style.overflow = 'hidden'; };
+  addClose.onclick = () => { addDlg.hidden = true; document.body.style.overflow = ''; };
+  addDlg.addEventListener('click', e => { if (e.target === addDlg && !adding) addClose.onclick(); });
+  addDrop.onclick = () => addFile.click();
+  addFile.onchange = () => { addFiles(addFile.files); addFile.value = ''; };
+  addDrop.ondragover = e => { e.preventDefault(); addDrop.classList.add('over'); };
+  addDrop.ondragleave = () => addDrop.classList.remove('over');
+  addDrop.ondrop = e => { e.preventDefault(); addDrop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+  addPublish.onclick = publishNew;
+}
+
+// ---------- загрузка списка работ ----------
+// после входа берём data.json прямо из репозитория (сайт обновляется с задержкой), иначе — с сайта
+(ED ? gitData().catch(() => fetch('data.json?v=' + Date.now()).then(r => r.json()))
+    : fetch('data.json?v=' + Date.now()).then(r => r.json()))
+.then(data => {
+  ALL = data.map(it => withHay({...it}));
   readHash(); apply();
+  if (ED){ refreshTagList(); TAGSET = new Set(ALL.flatMap(it => it.g)); }
 }).catch(() => { empty.hidden = false; empty.textContent = 'Не удалось загрузить список работ (data.json).'; });
 </script>
 </body>
