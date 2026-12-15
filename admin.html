@@ -36,7 +36,6 @@
 
   <section id="yaBox" hidden>
     <h2>Яндекс Object Storage</h2>
-    <div class="muted">Бакет <b id="yaBucketName"></b>, ключ сервисного аккаунта с ролью storage.uploader.</div>
     <div class="row">
       <div><label>Идентификатор ключа</label><input type="text" id="yaKey" autocomplete="off"></div>
       <div><label>Секретный ключ</label><input type="password" id="yaSecret" autocomplete="off"></div>
@@ -57,7 +56,7 @@ const BUCKET = (window.SITE || {}).yandexBucket || '';
 // репозиторий архива — всегда один и тот же, поэтому полей для него на странице нет
 const REPO = {owner:'igmanuil', repo:'kotyarchive', branch:'main'};
 $('token').value = localStorage.getItem('gh_token') || '';
-if (BUCKET){ $('yaBox').hidden = false; $('yaBucketName').textContent = BUCKET; }
+if (BUCKET) $('yaBox').hidden = false;
 $('yaKey').value = localStorage.getItem('ya_key') || '';
 $('yaSecret').value = localStorage.getItem('ya_secret') || '';
 
