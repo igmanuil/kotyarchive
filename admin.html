@@ -31,11 +31,6 @@
 <div class="wrap">
   <section>
     <h2>GitHub</h2>
-    <div class="row">
-      <div><label>Владелец</label><input type="text" id="owner" placeholder="igmanuil"></div>
-      <div><label>Репозиторий</label><input type="text" id="repo" placeholder="kotyarchive"></div>
-      <div><label>Ветка</label><input type="text" id="branch" placeholder="main"></div>
-    </div>
     <label>Токен (fine-grained, права Contents: Read and write)</label><input type="password" id="token" autocomplete="off">
   </section>
 
@@ -59,8 +54,9 @@
 const $ = id => document.getElementById(id);
 const API = localStorage.getItem('gh_api') || 'https://api.github.com';
 const BUCKET = (window.SITE || {}).yandexBucket || '';
-const DEF = {owner:'igmanuil', repo:'kotyarchive', branch:'main'};
-for (const k of ['owner','repo','branch','token']) $(k).value = localStorage.getItem('gh_'+k) || DEF[k] || '';
+// репозиторий архива — всегда один и тот же, поэтому полей для него на странице нет
+const REPO = {owner:'igmanuil', repo:'kotyarchive', branch:'main'};
+$('token').value = localStorage.getItem('gh_token') || '';
 if (BUCKET){ $('yaBox').hidden = false; $('yaBucketName').textContent = BUCKET; }
 $('yaKey').value = localStorage.getItem('ya_key') || '';
 $('yaSecret').value = localStorage.getItem('ya_secret') || '';
@@ -81,11 +77,11 @@ async function checkYandex(key, secret){
 
 $('go').onclick = async () => {
   $('status').innerHTML = ''; $('go').disabled = true;
-  const c = {owner:$('owner').value.trim(), repo:$('repo').value.trim(), branch:$('branch').value.trim() || 'main', token:$('token').value.trim()};
+  const c = {...REPO, token:$('token').value.trim()};
   const yk = $('yaKey').value.trim(), ys = $('yaSecret').value.trim();
   let ok = true;
   try { await checkGitHub(c); say('GitHub: ключ подходит.', 'ok'); }
-  catch(e){ ok = false; say('GitHub: ' + e.message + '. Проверь владельца, репозиторий, ветку и токен.', 'err'); }
+  catch(e){ ok = false; say('GitHub: ' + e.message + '. Проверь токен.', 'err'); }
   if (BUCKET){
     try { if (!yk || !ys) throw new Error('ключ не вписан'); await checkYandex(yk, ys); say('Яндекс: ключ подходит.', 'ok'); }
     catch(e){ ok = false; say('Яндекс: ' + e.message + '. Проверь ключ и CORS бакета.', 'err'); }
