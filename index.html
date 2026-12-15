@@ -77,6 +77,7 @@
   .lb .prev{left:14px}.lb .next{right:14px}
   .lb .close{position:absolute;top:12px;right:14px;background:none;border:0;color:#fff;font-size:30px;cursor:pointer;z-index:2}
   @media (max-width:760px){
+    .gh{display:none}   /* на телефоне значок GitHub не показываем */
     .tags{gap:5px;padding-left:14px;padding-right:14px} .chip{padding:3px 8px;font-size:13px}   /* компактные теги, чтобы 6 штук и «Ещё» уместились */
     .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
     .lb.open{grid-template-columns:1fr;grid-template-rows:1fr auto}
