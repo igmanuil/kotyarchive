@@ -452,6 +452,15 @@ async function gh(path, opts={}){
 const RAW = 'application/vnd.github.raw+json';
 const cardPath = f => 'cards/' + f + '.json';
 const cardText = it => JSON.stringify(clean(it), null, 2) + '\n';
+// точный текст файла каждой карточки в репозитории — по нему считается «отпечаток» файла (git sha),
+// без которого GitHub не даст заменить или удалить файл одним запросом
+const cardSrc = new Map();
+const utf8b64 = s => { const b = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(bin); };
+async function blobSha(text){
+  const body = new TextEncoder().encode(text), head = new TextEncoder().encode(`blob ${body.length}\0`);
+  const all = new Uint8Array(head.length + body.length); all.set(head); all.set(body, head.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
 const getHead = async () => (await gh(`/git/ref/heads/${encodeURIComponent(GHC.branch)}`)).object.sha;
 
 // Последний известный коммит и его дерево файлов: если ветка не сдвинулась, дерево не запрашиваем.
@@ -466,6 +475,7 @@ async function loadAdmin(){
     getHead(),
     fetch('build.json?v=' + Date.now(), noStore).then(r => r.ok ? r.json() : null).catch(() => null)]);
   known = {sha: head, tree: null};
+  for (const it of data) cardSrc.set(it.f, cardText(it));   // data.json собран из файлов карточек с тем же порядком полей
   if (!build?.sha || build.sha === head) return data;
   const cmp = await gh(`/compare/${build.sha}...${head}`);
   const files = (cmp.files || []).filter(x => /^cards\/.+\.json$/.test(x.filename));
@@ -475,8 +485,9 @@ async function loadAdmin(){
   const worker = async () => { for (let x; (x = queue.shift()); ){
     if (x.previous_filename) byF.delete(nameOf(x.previous_filename));
     if (x.status === 'removed'){ byF.delete(nameOf(x.filename)); continue; }
-    const it = JSON.parse(await gh(`/contents/cards/${encodeURIComponent(nameOf(x.filename) + '.json')}?ref=${head}`, {accept: RAW, raw: true}));
-    byF.set(it.f, it);
+    const text = await gh(`/contents/cards/${encodeURIComponent(nameOf(x.filename) + '.json')}?ref=${head}`, {accept: RAW, raw: true});
+    const it = JSON.parse(text);
+    byF.set(it.f, it); cardSrc.set(it.f, text);
   } };
   await Promise.all(Array.from({length: 6}, worker));
   if ((cmp.files || []).length >= 300) toast('Сайт давно не пересобирался — список может быть неполным. Обнови страницу через пару минут.', 'err', 8000);
@@ -491,6 +502,23 @@ async function commit(message, entries){
     try { return await commitOnce(message, entries); }
     catch(e){ if (k >= 4 || !/fast forward|409|422/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500 * k)); }
   }
+}
+// Одна карточка — один запрос: GitHub сам делает коммит поверх текущей ветки.
+// Нужен отпечаток прежнего файла; если он не сошёлся (файл менял кто-то ещё), GitHub ответит 409/422,
+// и тогда сохраняем обычным способом через дерево файлов.
+async function saveOne(message, e){
+  const name = e.path.slice(6, -5), url = `/contents/cards/${encodeURIComponent(name + '.json')}`;
+  const prev = cardSrc.get(name);
+  let r;
+  if (e.sha === null){
+    if (prev == null) throw new Error('GitHub ответил 409: нет отпечатка файла');
+    r = await gh(url, {method:'DELETE', body: JSON.stringify({message, sha: await blobSha(prev), branch: GHC.branch})});
+  } else {
+    const body = {message, content: utf8b64(e.content), branch: GHC.branch};
+    if (prev != null) body.sha = await blobSha(prev);
+    r = await gh(url, {method:'PUT', body: JSON.stringify(body)});
+  }
+  known = {sha: r.commit.sha, tree: r.commit.tree?.sha || null};
 }
 async function commitOnce(message, entries){
   const head = await getHead();
@@ -548,7 +576,11 @@ async function run(){
       for (const f of U) if (byF0.has(f)) entries.push({path: cardPath(f), mode:'100644', type:'blob', content: cardText(byF0.get(f))});
       for (const it of A) entries.push({path: cardPath(it.f), mode:'100644', type:'blob', content: cardText(it)});
       for (const f of D.keys()) entries.push({path: cardPath(f), mode:'100644', type:'blob', sha: null});   // sha: null — удалить файл
-      if (entries.length) await commit(message, entries);
+      if (entries.length === 1){
+        try { await saveOne(message, entries[0]); }
+        catch(e){ if (/ответил (409|422)/.test(e.message)) await commit(message, entries); else throw e; }
+      } else if (entries.length) await commit(message, entries);
+      for (const e of entries){ const name = e.path.slice(6, -5); if (e.sha === null) cardSrc.delete(name); else cardSrc.set(name, e.content); }
     } catch(e){
       // ничего не потеряно: возвращаем правки в списки, повторить можно нажатием на сообщение или следующей правкой
       for (const f of U) if (!del.has(f)) upd.add(f);
