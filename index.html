@@ -22,7 +22,10 @@
   .gh:hover{opacity:1} .gh img{width:28px;height:28px;display:block}
   .sub{color:var(--muted)}
   .tg{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600}
-  .controls{background:var(--bg);border-bottom:1px solid var(--line)}   /* поиск остаётся наверху страницы и уезжает при прокрутке */
+  .controls{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+  /* при прокрутке у верха экрана остаётся только строка поиска, сортировка и счётчик прячутся */
+  .controls.stuck select,.controls.stuck .count{display:none}
+  #stickMark{height:1px}
   .controls-inner{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .search{flex:1 1 280px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
   .search input{flex:1;border:0;outline:0;background:transparent;color:inherit;font:inherit}
@@ -141,6 +144,7 @@
   <a class="tg" id="tg" target="_blank" rel="noopener" hidden>Канал в Telegram →</a>
   <a class="gh" href="https://github.com/igmanuil/kotyarchive" target="_blank" rel="noopener" title="Исходный код сайта на GitHub" aria-label="Исходный код сайта на GitHub"><img src="github.svg" alt="GitHub"></a>
 </header>
+<div id="stickMark"></div>
 <div class="controls"><div class="controls-inner">
   <label class="search">🔍<input id="q" type="search" placeholder="Поиск по названию, тегам, описанию или дате…" autocomplete="off"></label>
   <select id="sort" aria-label="Сортировка">
@@ -455,6 +459,8 @@ document.addEventListener('keydown', e => {
 let tmr; q.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(apply, 150); });
 sort.onchange = apply;
 new IntersectionObserver(es => { if (es[0].isIntersecting && shown < view.length) renderMore(); }, {rootMargin:'800px'}).observe(sentinel);
+const controlsEl = document.querySelector('.controls');
+new IntersectionObserver(es => controlsEl.classList.toggle('stuck', !es[0].isIntersecting)).observe(stickMark);
 
 const withHay = it => { it.g = it.g || []; it._hay = norm([it.t, it.g.join(' '), fmtDate(it.d), it.d, it.c||'', ...(it.p||[]).map(p => (p.c||'') + ' ' + fmtDate(p.d||''))].join(' ')); return it; };
 
