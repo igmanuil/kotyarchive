@@ -217,9 +217,9 @@ const ED = !!(LS('kf_editor') === '1' && LS('gh_token') && LS('gh_owner') && LS(
 
 let ALL = [], view = [], shown = 0, selTags = new Set(), moreTags = 0, lbIndex = -1;
 const PAGE = 120;
-// сколько тегов показывать сразу и сколько добавляет кнопка «Ещё»: на телефоне 6 и по 50, на компьютере 22 и по 20
+// сколько тегов показывать сразу: на телефоне 6, на компьютере 22; кнопка «Ещё 100» добавляет по 100
 const mobileQ = matchMedia('(max-width:760px)');
-const baseTags = () => mobileQ.matches ? 6 : 22, moreStep = () => mobileQ.matches ? 50 : 20;
+const baseTags = () => mobileQ.matches ? 6 : 22, moreStep = () => 100;
 mobileQ.addEventListener('change', () => renderTags());
 let rtT; addEventListener('resize', () => { clearTimeout(rtT); rtT = setTimeout(renderTags, 150); });
 function tagsWord(n){ const a = n % 100, b = n % 10;
