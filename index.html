@@ -116,16 +116,19 @@
   .addlg button:disabled{opacity:.5;cursor:default}
   .addlg .drop{border:2px dashed var(--line);border-radius:12px;padding:24px;text-align:center;color:var(--muted);cursor:pointer}
   .addlg .drop.over{border-color:var(--accent);color:var(--accent)}
-  .addlg .card{display:grid;grid-template-columns:120px 1fr auto;gap:14px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
-  .addlg .card img{width:120px;height:120px;object-fit:cover;border-radius:8px;display:block}
-  .addlg .fields{display:grid;grid-template-columns:150px 1fr;gap:8px 10px}
-  .addlg .fields .wide{grid-column:1/-1}
+  /* карточка добавления: сверху дата и название, посередине картинка и описание вровень с ней, снизу теги и ссылка */
+  .addlg .card{display:grid;grid-template-columns:140px 1fr 1fr auto;grid-template-areas:"date title title x" "img desc desc desc" "tags tags link link";gap:8px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .addlg .card .c-date{grid-area:date} .addlg .card .c-title{grid-area:title} .addlg .card .x{grid-area:x}
+  .addlg .card img{grid-area:img;width:140px;height:140px;object-fit:cover;border-radius:8px;display:block}
+  .addlg .card .c-desc{grid-area:desc;height:140px;resize:none;line-height:1.4}
+  .addlg .card .c-tags{grid-area:tags} .addlg .card .c-link{grid-area:link}
   .addlg label{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
   .addlg input,.addlg textarea{width:100%;font:inherit;font-size:15px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px}
   .addlg .x{border:0;background:none;color:var(--muted);font-size:22px;padding:0 6px}
   .addlg .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
   .addlg .msg{color:var(--muted);font-size:14px}
-  @media (max-width:600px){.addlg .card{grid-template-columns:118px 1fr auto;gap:10px}.addlg .card img{width:118px;height:118px}.addlg .fields{grid-template-columns:120px 1fr}}
+  @media (max-width:600px){.addlg .card{grid-template-columns:132px 1fr auto;grid-template-areas:"date title x" "img desc desc" "tags tags tags" "link link link"}
+    .addlg .card img{width:132px;height:132px} .addlg .card .c-desc{height:132px}}
 </style>
 </head>
 <body>
@@ -763,15 +766,18 @@ function addFiles(list){
     if (!file.type.startsWith('image/')){ addMsg.textContent = 'Пропущен файл не-картинка: ' + file.name; continue; }
     const card = el('div', 'card');
     const url = URL.createObjectURL(file);
-    card.innerHTML = `<img alt=""><div class="fields">
-        <div><label>Дата</label><input type="date"></div>
-        <div><label>Название</label><input type="text" placeholder="например: кот с букетом мечей"></div>
-        <div class="wide"><label>Теги через запятую</label><input type="text" placeholder="кот, рисунок"></div></div>
-      <button class="x" type="button" title="Убрать">×</button>`;
+    card.innerHTML = `<input class="c-date" type="date" aria-label="Дата">
+      <input class="c-title" type="text" placeholder="Название" aria-label="Название">
+      <button class="x" type="button" title="Убрать">×</button>
+      <img alt="">
+      <textarea class="c-desc" placeholder="Описание (необязательно)" aria-label="Описание"></textarea>
+      <input class="c-tags" type="text" placeholder="Теги через запятую" aria-label="Теги">
+      <input class="c-link" type="text" placeholder="Ссылка на пост (необязательно)" aria-label="Ссылка на пост">`;
     card.querySelector('img').src = url;
-    const [dateEl, titleEl, tagsEl] = card.querySelectorAll('input');
+    const q = c => card.querySelector('.' + c);
+    const dateEl = q('c-date'), titleEl = q('c-title'), tagsEl = q('c-tags'), descEl = q('c-desc'), linkEl = q('c-link');
     dateEl.value = today();
-    const rec = {file, url, dateEl, titleEl, tagsEl, card};
+    const rec = {file, url, dateEl, titleEl, tagsEl, descEl, linkEl, card};
     card.querySelector('.x').onclick = () => { NEW = NEW.filter(r => r !== rec); card.remove(); URL.revokeObjectURL(url); updNew(); };
     addCards.appendChild(card); NEW.push(rec);
   }
@@ -796,7 +802,9 @@ async function publishNew(){
       await yaPut('f/' + name, await toJpeg(img, 1600, .88));
       await yaPut('t/' + name, await toJpeg(img, 520, .82));
       await yaPut('o/' + orig, r.file);
-      const it = {f: name, d, t, g: parseTags(r.tagsEl.value), o: orig};   // описание и ссылку можно добавить потом карандашом
+      const it = {f: name, d, t, g: parseTags(r.tagsEl.value), o: orig};
+      const c = r.descEl.value.trim(), u = r.linkEl.value.trim();
+      if (c || u) it.p = [Object.assign({d}, c ? {c} : {}, u ? {u} : {})];
       items.push(it);
     }
     addMsg.textContent = 'Сохраняю…';
