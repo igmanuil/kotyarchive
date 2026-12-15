@@ -240,10 +240,16 @@ function apply(){
   view.sort((a,b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (b.n||0) - (a.n||0)));
   if (sort.value === 'old') view.reverse();
   grid.innerHTML = ''; shown = 0; renderMore();
-  count.textContent = view.length === ALL.length ? `${ALL.length} работ` : `${view.length} из ${ALL.length}`;
+  count.textContent = view.length === ALL.length ? `${ALL.length} ${imgWord(ALL.length)}` : `${view.length} из ${ALL.length} ${imgWordOf(ALL.length)}`;
   empty.hidden = view.length > 0;
   renderTags(); renderActive(); writeHash();
 }
+
+// 1 изображение, 2 изображения, 5 изображений; «из 1 изображения», «из 5 изображений»
+function imgWord(n){ const a = n % 100, b = n % 10;
+  if (a >= 11 && a <= 14) return 'изображений';
+  return b === 1 ? 'изображение' : (b >= 2 && b <= 4) ? 'изображения' : 'изображений'; }
+function imgWordOf(n){ return (n % 10 === 1 && n % 100 !== 11) ? 'изображения' : 'изображений'; }
 
 function renderMore(){
   const frag = document.createDocumentFragment();
@@ -797,7 +803,7 @@ async function publishNew(){
       if (c || u) it.p = [Object.assign({d}, c ? {c} : {}, u ? {u} : {})];
       items.push(it);
     }
-    addMsg.textContent = 'Записываю в список работ…';
+    addMsg.textContent = 'Сохраняю…';
     // номер по порядку нужен для сортировки сразу (новые — первыми среди работ с той же датой); при записи он уточнится по свежему списку
     let maxN = ALL.reduce((m, x) => Math.max(m, x.n || 0), 0);
     for (const it of items){ it.n = ++maxN; withHay(it); ALL.push(it); add.push(it); }
