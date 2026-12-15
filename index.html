@@ -446,42 +446,59 @@ async function gh(path, opts={}){
   if (!r.ok){ let t=''; try{ t=(await r.json()).message }catch{} throw new Error(`GitHub ответил ${r.status}${t?': '+t:''}`); }
   return opts.raw ? r.text() : r.json();
 }
-const gitDataAt = async sha => JSON.parse(await gh(`/contents/data.json?ref=${sha}`, {accept:'application/vnd.github.raw+json', raw:true}));
+// Каждая карточка лежит в репозитории отдельным файлом cards/<имя картинки>.json.
+// Сайт для посетителей собирается GitHub Actions: все карточки склеиваются в data.json,
+// а в build.json пишется номер коммита, из которого он собран.
+const RAW = 'application/vnd.github.raw+json';
+const cardPath = f => 'cards/' + f + '.json';
+const cardText = it => JSON.stringify(clean(it), null, 2) + '\n';
 const getHead = async () => (await gh(`/git/ref/heads/${encodeURIComponent(GHC.branch)}`)).object.sha;
-const serialize = data => '[\n' + data.map(it => JSON.stringify(it)).join(',\n') + '\n]\n';
 
-// Что сайт знает о репозитории: последний известный коммит, его дерево файлов и data.json в нём.
-// Если в GitHub последний коммит тот же — data.json не скачиваем заново, он уже есть.
-let known = {sha: null, tree: null, data: null};
-async function loadKnown(){
-  const sha = await getHead();
-  const [c, data] = await Promise.all([gh(`/git/commits/${sha}`), gitDataAt(sha)]);
-  known = {sha, tree: c.tree.sha, data};
-  return data;
+// Последний известный коммит и его дерево файлов: если ветка не сдвинулась, дерево не запрашиваем.
+let known = {sha: null, tree: null};
+
+// После входа: берём собранный data.json с сайта и докачиваем карточки, изменённые после его сборки
+// (сайт пересобирается 1–2 минуты, а админке нужен самый свежий список).
+async function loadAdmin(){
+  const noStore = {cache: 'no-store'};
+  const [data, head, build] = await Promise.all([
+    fetch('data.json?v=' + Date.now(), noStore).then(r => r.json()),
+    getHead(),
+    fetch('build.json?v=' + Date.now(), noStore).then(r => r.ok ? r.json() : null).catch(() => null)]);
+  known = {sha: head, tree: null};
+  if (!build?.sha || build.sha === head) return data;
+  const cmp = await gh(`/compare/${build.sha}...${head}`);
+  const files = (cmp.files || []).filter(x => /^cards\/.+\.json$/.test(x.filename));
+  const byF = new Map(data.map(x => [x.f, x]));
+  const nameOf = path => path.slice(6, -5);
+  const queue = files.slice();
+  const worker = async () => { for (let x; (x = queue.shift()); ){
+    if (x.previous_filename) byF.delete(nameOf(x.previous_filename));
+    if (x.status === 'removed'){ byF.delete(nameOf(x.filename)); continue; }
+    const it = JSON.parse(await gh(`/contents/cards/${encodeURIComponent(nameOf(x.filename) + '.json')}?ref=${head}`, {accept: RAW, raw: true}));
+    byF.set(it.f, it);
+  } };
+  await Promise.all(Array.from({length: 6}, worker));
+  if ((cmp.files || []).length >= 300) toast('Сайт давно не пересобирался — список может быть неполным. Обнови страницу через пару минут.', 'err', 8000);
+  return [...byF.values()];
 }
 
-// Один коммит: берём data.json (свой, если ветка не сдвинулась, иначе свежий из GitHub),
-// применяем к нему изменения и записываем. Запросов 4: ветка → дерево с новым файлом → коммит → перестановка ветки.
-// Если ветка успела сдвинуться (GitHub: «Update is not a fast forward») — перечитываем и пробуем ещё раз.
-async function commit(message, change){
+// Один коммит: в дерево файлов кладутся только изменённые карточки (или убираются удалённые).
+// Запросов 4: ветка → дерево → коммит → перестановка ветки (+1, если ветку двигал кто-то другой).
+// Если ветка успела сдвинуться (GitHub: «Update is not a fast forward») — пробуем ещё раз поверх новой.
+async function commit(message, entries){
   for (let k = 1; ; k++){
-    try { return await commitOnce(message, change); }
+    try { return await commitOnce(message, entries); }
     catch(e){ if (k >= 4 || !/fast forward|409|422/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500 * k)); }
   }
 }
-async function commitOnce(message, change){
+async function commitOnce(message, entries){
   const head = await getHead();
-  let data = known.data, baseTree = known.tree;
-  if (head !== known.sha || !data || !baseTree){          // кто-то поменял репозиторий — берём свежую версию
-    const [c, d] = await Promise.all([gh(`/git/commits/${head}`), gitDataAt(head)]);
-    data = d; baseTree = c.tree.sha;
-  }
-  const out = change(data);
-  const tree = await gh('/git/trees', {method:'POST', body: JSON.stringify({base_tree: baseTree,
-    tree:[{path:'data.json', mode:'100644', type:'blob', content: serialize(out)}]})});   // файл уходит обычным текстом прямо в дереве
+  const baseTree = head === known.sha && known.tree ? known.tree : (await gh(`/git/commits/${head}`)).tree.sha;
+  const tree = await gh('/git/trees', {method:'POST', body: JSON.stringify({base_tree: baseTree, tree: entries})});
   const c = await gh('/git/commits', {method:'POST', body: JSON.stringify({message, tree: tree.sha, parents:[head]})});
   await gh(`/git/refs/heads/${encodeURIComponent(GHC.branch)}`, {method:'PATCH', body: JSON.stringify({sha: c.sha})});
-  known = {sha: c.sha, tree: tree.sha, data: out};
+  known = {sha: c.sha, tree: tree.sha};
   return c.sha;
 }
 let yaClient = null;
@@ -509,38 +526,33 @@ const toastEl = document.getElementById('toast');
 
 // Сохранение со склейкой: правки копятся в списках, отправка идёт одна за раз.
 // Всё, что накопилось, пока шла отправка, уходит следующим одним коммитом.
-let upd = new Set(), del = new Set(), add = [], running = false, waiters = [];
+let upd = new Set(), del = new Map(), add = [], running = false, waiters = [];   // del: имя файла → название карточки
 const hasPending = () => upd.size || del.size || add.length;
 function schedule(){ toast('Сохраняю…'); if (!running) run(); }
 function whenSaved(){ return new Promise((res, rej) => waiters.push({res, rej})); }
 async function run(){
   running = true;
   while (hasPending()){
-    const U = upd, D = del, A = add; upd = new Set(); del = new Set(); add = [];
+    const U = upd, D = del, A = add; upd = new Set(); del = new Map(); add = [];
     // описание коммита: названия карточек, например «Правка: «Кот», «Злой кот» и ещё 2; Удалено: «Кружка»»
-    const byF0 = new Map(ALL.map(it => [it.f, it])), old = new Map((known.data || []).map(it => [it.f, it]));
+    const byF0 = new Map(ALL.map(it => [it.f, it]));
     const names = (list, verb) => { if (!list.length) return '';
       const q = list.slice(0, 3).map(t => `«${t}»`).join(', ');
       return verb + ': ' + q + (list.length > 3 ? ` и ещё ${list.length - 3}` : ''); };
     const message = [
       names([...U].map(f => byF0.get(f)?.t).filter(Boolean), 'Правка'),
-      names([...D].map(f => old.get(f)?.t || f), 'Удалено'),
+      names([...D.values()], 'Удалено'),
       names(A.map(it => it.t), 'Добавлено')].filter(Boolean).join('; ') || 'Правка с сайта';
     try {
-      await commit(message, data => {
-        const byF = new Map(ALL.map(it => [it.f, it]));
-        let out = data.filter(x => !D.has(x.f)).map(x => U.has(x.f) && byF.has(x.f) ? clean(byF.get(x.f)) : x);
-        if (A.length){
-          let maxN = out.reduce((m, x) => Math.max(m, x.n || 0), 0);
-          const have = new Set(out.map(x => x.f));
-          for (const it of A) if (!have.has(it.f)){ it.n = ++maxN; out.push(clean(it)); }
-        }
-        return out;
-      });
+      const entries = [];
+      for (const f of U) if (byF0.has(f)) entries.push({path: cardPath(f), mode:'100644', type:'blob', content: cardText(byF0.get(f))});
+      for (const it of A) entries.push({path: cardPath(it.f), mode:'100644', type:'blob', content: cardText(it)});
+      for (const f of D.keys()) entries.push({path: cardPath(f), mode:'100644', type:'blob', sha: null});   // sha: null — удалить файл
+      if (entries.length) await commit(message, entries);
     } catch(e){
       // ничего не потеряно: возвращаем правки в списки, повторить можно нажатием на сообщение или следующей правкой
       for (const f of U) if (!del.has(f)) upd.add(f);
-      for (const f of D) del.add(f);
+      for (const [f, t] of D) del.set(f, t);
       add = A.concat(add);
       running = false;
       const w = waiters; waiters = []; w.forEach(x => x.rej(e));
@@ -670,7 +682,10 @@ async function deleteItem(it){
   draft = null; draftOf = null;
   ALL = ALL.filter(x => x !== it);
   closeLb(); reapply();
-  upd.delete(it.f); add = add.filter(x => x.f !== it.f); del.add(it.f); schedule();
+  upd.delete(it.f);
+  if (add.some(x => x.f === it.f)) add = add.filter(x => x.f !== it.f);   // ещё не записана — просто не записываем
+  else del.set(it.f, it.t);
+  schedule();
 }
 addEventListener('beforeunload', e => { if (running || hasPending() || adding || draftDirty()){ e.preventDefault(); e.returnValue = ''; } });
 
@@ -715,7 +730,7 @@ async function publishNew(){
   adding = true; updNew(); addClose.disabled = true;
   let queued = false;
   try {
-    const taken = new Set((known.data || []).map(it => it.f).concat(ALL.map(it => it.f)));
+    const taken = new Set(ALL.map(it => it.f));
     const items = [];
     for (const [k, r] of NEW.entries()){
       addMsg.textContent = `Загружаю ${k+1} из ${NEW.length}…`;
@@ -761,8 +776,9 @@ if (ED){
 }
 
 // ---------- загрузка списка работ ----------
-// после входа берём data.json прямо из репозитория (сайт обновляется с задержкой), иначе — с сайта
-(ED ? loadKnown().catch(() => fetch('data.json?v=' + Date.now()).then(r => r.json()))
+// посетители берут собранный data.json; после входа к нему докачиваются карточки, изменённые после сборки
+(ED ? loadAdmin().catch(e => { toast('Не удалось получить свежий список из GitHub: ' + e.message + '. Показан список с сайта.', 'err', 8000);
+        return fetch('data.json?v=' + Date.now()).then(r => r.json()); })
     : fetch('data.json?v=' + Date.now()).then(r => r.json()))
 .then(data => {
   ALL = data.map(it => withHay({...it}));
