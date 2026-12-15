@@ -56,12 +56,19 @@
   .lb h2{margin:0 0 6px;font-size:20px;font-weight:600}
   .lb .date{color:#a9a196;margin-bottom:16px}
   .lb .chip{background:#2c2822;border-color:#3d372f;color:#f3ede4}
+  .lb .chip.off{color:#7d766c;border-color:#33302a;background:#26231e;cursor:default}
   .lb .tagsbox{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;align-items:center}
   .lb .desc{white-space:pre-line;line-height:1.5;margin:0 0 18px;color:#e7e0d5;font-size:15px}
   .lb .desc a{color:#f2a283}
   .lb [hidden]{display:none!important}
   .lb .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .lb a.dl{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:600;background:var(--accent);color:#fff;cursor:pointer}
+  .lb .dl{display:inline-block;text-decoration:none;padding:8px 16px;border-radius:999px;font:inherit;font-weight:600;border:0;background:var(--accent);color:#fff;cursor:pointer}
+  .lb .edbtns{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:10px}
+  .lb .dl.save{background:#2b7fd4} .lb .dl.save:disabled{opacity:.35;cursor:default}
+  .lb .dl.danger{background:#b3261e}
+  .lb .pub{position:relative} body.editing .lb .pub{padding-right:24px}
+  .lb .pubrm{position:absolute;top:10px;right:0;background:none;border:0;color:#8a8278;font-size:20px;line-height:1;cursor:pointer;padding:0 2px}
+  .lb .pub:first-child .pubrm{top:-4px} .lb .pubrm:hover{color:#ff9c8c}
   .lb .pub{padding:14px 0;border-top:1px solid rgba(255,255,255,.12)} .lb .pub:first-child{border-top:0;padding-top:0}
   .lb .pub .date{margin-bottom:8px} .lb .pub .desc{margin:0 0 8px} .lb #lbPubs{margin-bottom:18px}
   .lb a.postlink{display:inline-block;width:fit-content;color:#f2a283;margin:0 0 6px;font-size:15px}
@@ -94,6 +101,12 @@
   .lb .tagsbox .edit{flex-basis:100%;margin:2px 0 0}
   .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:#2c2822;color:#f3ede4;border-radius:999px;padding:7px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
   .toast.err{background:#7a2a20}
+  .ask{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+  .ask .box{background:#1d1a16;color:#f3ede4;border:1px solid #3d372f;border-radius:14px;padding:20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  .ask .q{font-size:17px;font-weight:600;margin-bottom:16px}
+  .ask .row{display:flex;gap:10px;flex-wrap:wrap}
+  .ask .dl{padding:8px 16px;border-radius:999px;font:inherit;font-weight:600;border:0;cursor:pointer;color:#fff}
+  .ask .dl.save{background:#2b7fd4} .ask .dl.white{background:#d9d4cc;color:#1f1c19} .ask .dl.plain{background:#2c2822;border:1px solid #3d372f;color:#f3ede4}
   .addlg{position:fixed;inset:0;z-index:40;background:rgba(12,10,8,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
   .addlg .box{background:var(--card);color:var(--ink);border-radius:14px;max-width:820px;width:100%;padding:20px}
   .addlg h2{margin:0 0 10px;font-size:20px}
@@ -172,6 +185,12 @@
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
+<div class="ask" id="askDlg" hidden role="dialog" aria-modal="true">
+  <div class="box">
+    <div class="q">Сохранить изменения?</div>
+    <div class="row"><button class="dl save" id="askYes" type="button">Сохранить</button><button class="dl plain" id="askNo" type="button">Не сохранять</button><button class="dl white" id="askCancel" type="button">Отмена</button></div>
+  </div>
+</div>
 
 <script>
 const S = window.SITE || {};
@@ -297,6 +316,7 @@ function linkify(p, text){
 
 let editing = null;   // какое поле сейчас правится: {k:'title'} | {k:'tags'} | {k:'pub', i, f:'d'|'c'|'u'}
 function drawSide(it){
+  openApply = null;
   // заголовок
   lbTitle.innerHTML = '';
   if (editing?.k === 'title') lbTitle.appendChild(editor(it, 'text', it.t, v => { if (!v.trim()) return false; it.t = v.trim(); }));
@@ -307,6 +327,11 @@ function drawSide(it){
   lbPubs.innerHTML = '';
   pubs.forEach((pub, i) => {
     const box = el('div', 'pub');
+    if (ED && pubs.length > 1){   // крестик — убрать публикацию (последнюю оставляем: в ней дата карточки)
+      const rm = el('button', 'pubrm', '×'); rm.type = 'button'; rm.title = 'Удалить публикацию';
+      rm.onclick = () => { pubs.splice(i, 1); setPubs(it, pubs); editing = null; drawSide(it); };
+      box.appendChild(rm);
+    }
     const isEd = f => editing?.k === 'pub' && editing.i === i && editing.f === f;
     const set = f => v => { pubs[i][f] = v.trim(); setPubs(it, pubs); };
     // дата
@@ -323,7 +348,7 @@ function drawSide(it){
       const p = el('p', 'desc'); linkify(p, pub.c);
       if (ED) p.appendChild(pen(() => startEdit(it, {k:'pub', i, f:'c'}), 'Изменить описание'));
       box.appendChild(p);
-    } else if (ED) box.appendChild(ghost('+ описание', () => startEdit(it, {k:'pub', i, f:'c'})));
+    } else if (ED) box.appendChild(ghost('Добавить описание', () => startEdit(it, {k:'pub', i, f:'c'})));
     // ссылка
     if (isEd('u')) box.appendChild(editor(it, 'text', pub.u, set('u'), 'https://t.me/Kotiaforge/…'));
     else if (pub.u){
@@ -332,30 +357,37 @@ function drawSide(it){
       const line = el('div'); line.appendChild(a);
       if (ED) line.appendChild(pen(() => startEdit(it, {k:'pub', i, f:'u'}), 'Изменить ссылку'));
       box.appendChild(line);
-    } else if (ED) box.appendChild(ghost('+ ссылка на пост', () => startEdit(it, {k:'pub', i, f:'u'})));
+    } else if (ED) box.appendChild(ghost('Добавить ссылку на пост', () => startEdit(it, {k:'pub', i, f:'u'})));
     if (box.childNodes.length) lbPubs.appendChild(box);
   });
-  if (ED) lbPubs.appendChild(ghost('+ публикация', () => { pubs.push({d: today()}); setPubs(it, pubs); saveItem(it); startEdit(it, {k:'pub', i: pubs.length - 1, f:'c'}); }));
+  if (ED) lbPubs.appendChild(ghost('Добавить публикацию', () => { pubs.push({d: today()}); setPubs(it, pubs); startEdit(it, {k:'pub', i: pubs.length - 1, f:'c'}); }));
 
   // теги
   lbTags.innerHTML = '';
   if (editing?.k === 'tags') tagEditor(it);
   else {
+    // в карточке есть несохранённые изменения — чипы тегов серые и не нажимаются
+    const tagsChanged = ED && draftDirty();
     for (const t of it.g){
-      const b = el('button', 'chip', '#' + t);
-      b.onclick = () => { closeLb(); selTags = new Set([t]); q.value=''; apply(); scrollTo({top:0}); };
+      const b = el('button', 'chip' + (tagsChanged ? ' off' : ''), '#' + t);
+      if (tagsChanged) b.disabled = true;
+      else b.onclick = async () => { await closeLb(); selTags = new Set([t]); q.value=''; apply(); scrollTo({top:0}); };
       lbTags.appendChild(b);
     }
-    if (ED) lbTags.appendChild(it.g.length ? pen(() => startEdit(it, {k:'tags'}), 'Изменить теги') : ghost('+ теги', () => startEdit(it, {k:'tags'}), true));
+    if (ED) lbTags.appendChild(it.g.length ? pen(() => startEdit(it, {k:'tags'}), 'Изменить теги') : ghost('Добавить теги', () => startEdit(it, {k:'tags'}), true));
   }
-  lbDel.hidden = !ED;
+  edBtns.hidden = !ED;
+  if (ED) edSave.disabled = !draftDirty();
 }
 
-function openLb(i){
-  lbIndex = i; const it = view[i]; if (!it) return;
+async function openLb(i){
+  if (!view[i]) return;
+  if (!(await leaveDraft())) return;
+  lbIndex = i; const it = view[i];
   editing = null;
   lbImg.src = full(it.f); lbImg.alt = it.t;
-  drawSide(it);
+  // после входа правки идут в черновик карточки и записываются кнопкой «Сохранить»
+  if (ED){ draftOf = it; draft = structuredClone(clean(it)); drawSide(draft); } else drawSide(it);
   lbDl.href = full(it.f); lbDl.setAttribute('download', it.f);
   lbDlO.hidden = !it.o; lbDl.hidden = !!it.o;   // есть оригинал — только «Скачать оригинал», нет — обычное «Скачать»
   if (it.o){ lbDlO.href = IMG + 'o/' + encodeURIComponent(it.o);
@@ -376,7 +408,7 @@ for (const btn of [lbDl, lbDlO]) btn.addEventListener('click', async e => {
   } catch { window.open(btn.href, '_blank'); }
   btn.textContent = label;
 });
-function closeLb(){ lb.classList.remove('open'); document.body.style.overflow=''; lbIndex=-1; editing = null; }
+async function closeLb(){ if (!(await leaveDraft())) return; lb.classList.remove('open'); document.body.style.overflow=''; lbIndex=-1; editing = null; }
 function step(d){ if (lbIndex<0) return; const j = (lbIndex + d + view.length) % view.length; openLb(j); }
 
 grid.addEventListener('click', e => { const el = e.target.closest('.item'); if (el) openLb(+el.dataset.i); });
@@ -384,7 +416,8 @@ grid.addEventListener('keydown', e => { if (e.key==='Enter'){ const el = e.targe
 lbClose.onclick = closeLb; lbPrev.onclick = () => step(-1); lbNext.onclick = () => step(1);
 lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('stage')) closeLb(); });
 document.addEventListener('keydown', e => {
-  if (!lb.classList.contains('open')) return;
+  if (!lb.classList.contains('open') || !askDlg.hidden) return;
+  if (ED && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveDraft(); return; }
   if (e.target.closest && e.target.closest('input, textarea')) return;   // печатают в поле — стрелки не листают
   if (e.key==='Escape') closeLb(); else if (e.key==='ArrowLeft') step(-1); else if (e.key==='ArrowRight') step(1);
 });
@@ -398,9 +431,12 @@ const withHay = it => { it.g = it.g || []; it._hay = norm([it.t, it.g.join(' '),
 const GHC = {owner:LS('gh_owner'), repo:LS('gh_repo'), branch:LS('gh_branch') || 'main', token:LS('gh_token')};
 const GH_API = LS('gh_api') || 'https://api.github.com';
 const YA_BUCKET = S.yandexBucket || '';
-const lbDel = ghost('удалить карточку', () => deleteItem(view[lbIndex]), true);
-lbDel.hidden = true; lbDel.style.marginLeft = 'auto';
-document.querySelector('.lb .btns').appendChild(lbDel);
+const edBtns = el('div', 'edbtns'), edSave = el('button', 'dl save', 'Сохранить изменения'), edDelete = el('button', 'dl danger', 'Удалить карточку');
+edSave.type = edDelete.type = 'button'; edBtns.hidden = true;
+edSave.onclick = () => saveDraft();
+edDelete.onclick = () => deleteItem(draftOf);
+edBtns.append(edSave, edDelete);
+document.querySelector('.lb .btns').after(edBtns);
 
 async function gh(path, opts={}){
   const r = await fetch(`${GH_API}/repos/${GHC.owner}/${GHC.repo}${path}`, {...opts, cache:'no-store', headers:{   // no-store: браузер не должен отдавать старый ответ из кэша
@@ -409,10 +445,23 @@ async function gh(path, opts={}){
   if (!r.ok){ let t=''; try{ t=(await r.json()).message }catch{} throw new Error(`GitHub ответил ${r.status}${t?': '+t:''}`); }
   return opts.raw ? r.text() : r.json();
 }
-const gitData = async () => JSON.parse(await gh(`/contents/data.json?ref=${encodeURIComponent(GHC.branch)}`, {accept:'application/vnd.github.raw+json', raw:true}));
-const utf8b64 = s => { const b = new TextEncoder().encode(s); let bin=''; for (let i=0;i<b.length;i+=0x8000) bin += String.fromCharCode(...b.subarray(i,i+0x8000)); return btoa(bin); };
-// один коммит: берём свежий data.json из репозитория, применяем к нему изменение и записываем
-// если ветка успела сдвинуться (GitHub: «Update is not a fast forward») — перечитываем и пробуем ещё раз
+const gitDataAt = async sha => JSON.parse(await gh(`/contents/data.json?ref=${sha}`, {accept:'application/vnd.github.raw+json', raw:true}));
+const getHead = async () => (await gh(`/git/ref/heads/${encodeURIComponent(GHC.branch)}`)).object.sha;
+const serialize = data => '[\n' + data.map(it => JSON.stringify(it)).join(',\n') + '\n]\n';
+
+// Что сайт знает о репозитории: последний известный коммит, его дерево файлов и data.json в нём.
+// Если в GitHub последний коммит тот же — data.json не скачиваем заново, он уже есть.
+let known = {sha: null, tree: null, data: null};
+async function loadKnown(){
+  const sha = await getHead();
+  const [c, data] = await Promise.all([gh(`/git/commits/${sha}`), gitDataAt(sha)]);
+  known = {sha, tree: c.tree.sha, data};
+  return data;
+}
+
+// Один коммит: берём data.json (свой, если ветка не сдвинулась, иначе свежий из GitHub),
+// применяем к нему изменения и записываем. Запросов 4: ветка → дерево с новым файлом → коммит → перестановка ветки.
+// Если ветка успела сдвинуться (GitHub: «Update is not a fast forward») — перечитываем и пробуем ещё раз.
 async function commit(message, change){
   for (let k = 1; ; k++){
     try { return await commitOnce(message, change); }
@@ -420,13 +469,18 @@ async function commit(message, change){
   }
 }
 async function commitOnce(message, change){
-  const ref = await gh(`/git/ref/heads/${encodeURIComponent(GHC.branch)}`), head = ref.object.sha;
-  const base = await gh(`/git/commits/${head}`);
-  const data = change(await gitData());
-  const blob = await gh('/git/blobs', {method:'POST', body: JSON.stringify({content: utf8b64('[\n' + data.map(it => JSON.stringify(it)).join(',\n') + '\n]\n'), encoding:'base64'})});
-  const tree = await gh('/git/trees', {method:'POST', body: JSON.stringify({base_tree: base.tree.sha, tree:[{path:'data.json', mode:'100644', type:'blob', sha:blob.sha}]})});
-  const c = await gh('/git/commits', {method:'POST', body: JSON.stringify({message, tree:tree.sha, parents:[head]})});
-  await gh(`/git/refs/heads/${encodeURIComponent(GHC.branch)}`, {method:'PATCH', body: JSON.stringify({sha:c.sha})});
+  const head = await getHead();
+  let data = known.data, baseTree = known.tree;
+  if (head !== known.sha || !data || !baseTree){          // кто-то поменял репозиторий — берём свежую версию
+    const [c, d] = await Promise.all([gh(`/git/commits/${head}`), gitDataAt(head)]);
+    data = d; baseTree = c.tree.sha;
+  }
+  const out = change(data);
+  const tree = await gh('/git/trees', {method:'POST', body: JSON.stringify({base_tree: baseTree,
+    tree:[{path:'data.json', mode:'100644', type:'blob', content: serialize(out)}]})});   // файл уходит обычным текстом прямо в дереве
+  const c = await gh('/git/commits', {method:'POST', body: JSON.stringify({message, tree: tree.sha, parents:[head]})});
+  await gh(`/git/refs/heads/${encodeURIComponent(GHC.branch)}`, {method:'PATCH', body: JSON.stringify({sha: c.sha})});
+  known = {sha: c.sha, tree: tree.sha, data: out};
   return c.sha;
 }
 let yaClient = null;
@@ -452,20 +506,100 @@ function toast(msg, cls, ms){ clearTimeout(toastT); toastEl.textContent = msg; t
   if (ms) toastT = setTimeout(() => toastEl.hidden = true, ms); }
 const toastEl = document.getElementById('toast');
 
-// каждая правка сохраняется сразу; коммиты идут по очереди, чтобы не мешать друг другу
-let queue = Promise.resolve(), pending = 0;
-function persist(message, change){
-  pending++; toast('Сохраняю…');
-  queue = queue.then(() => commit(message, change)).then(
-    () => { if (--pending === 0) toast('Сохранено', '', 1800); },
-    e => { pending--; toast('Не сохранилось: ' + e.message + '. Правка видна только у тебя — обнови страницу и попробуй ещё раз.', 'err', 9000); });
+// Сохранение со склейкой: правки копятся в списках, отправка идёт одна за раз.
+// Всё, что накопилось, пока шла отправка, уходит следующим одним коммитом.
+let upd = new Set(), del = new Set(), add = [], running = false, waiters = [];
+const hasPending = () => upd.size || del.size || add.length;
+function schedule(){ toast('Сохраняю…'); if (!running) run(); }
+function whenSaved(){ return new Promise((res, rej) => waiters.push({res, rej})); }
+async function run(){
+  running = true;
+  while (hasPending()){
+    const U = upd, D = del, A = add; upd = new Set(); del = new Set(); add = [];
+    // описание коммита: названия карточек, например «Правка: «Кот», «Злой кот» и ещё 2; Удалено: «Кружка»»
+    const byF0 = new Map(ALL.map(it => [it.f, it])), old = new Map((known.data || []).map(it => [it.f, it]));
+    const names = (list, verb) => { if (!list.length) return '';
+      const q = list.slice(0, 3).map(t => `«${t}»`).join(', ');
+      return verb + ': ' + q + (list.length > 3 ? ` и ещё ${list.length - 3}` : ''); };
+    const message = [
+      names([...U].map(f => byF0.get(f)?.t).filter(Boolean), 'Правка'),
+      names([...D].map(f => old.get(f)?.t || f), 'Удалено'),
+      names(A.map(it => it.t), 'Добавлено')].filter(Boolean).join('; ') || 'Правка с сайта';
+    try {
+      await commit(message, data => {
+        const byF = new Map(ALL.map(it => [it.f, it]));
+        let out = data.filter(x => !D.has(x.f)).map(x => U.has(x.f) && byF.has(x.f) ? clean(byF.get(x.f)) : x);
+        if (A.length){
+          let maxN = out.reduce((m, x) => Math.max(m, x.n || 0), 0);
+          const have = new Set(out.map(x => x.f));
+          for (const it of A) if (!have.has(it.f)){ it.n = ++maxN; out.push(clean(it)); }
+        }
+        return out;
+      });
+    } catch(e){
+      // ничего не потеряно: возвращаем правки в списки, повторить можно нажатием на сообщение или следующей правкой
+      for (const f of U) if (!del.has(f)) upd.add(f);
+      for (const f of D) del.add(f);
+      add = A.concat(add);
+      running = false;
+      const w = waiters; waiters = []; w.forEach(x => x.rej(e));
+      toast('Не сохранилось: ' + e.message + '. Нажми сюда, чтобы повторить.', 'err');
+      return;
+    }
+  }
+  running = false;
+  const w = waiters; waiters = []; w.forEach(x => x.res());
+  toast('Сохранено', '', 1800);
 }
+toastEl.addEventListener('click', () => { if (toastEl.classList.contains('err') && hasPending() && !running) schedule(); });
 function saveItem(it){
   withHay(it);
   const card = grid.querySelector(`.item[data-f="${CSS.escape(it.f)}"]`);
   if (card){ card.querySelector('b').textContent = it.t; card.querySelector('span').textContent = fmtDate(it.d); card.querySelector('img').alt = it.t; }
-  persist(`Правка: ${it.t}`, fresh => fresh.map(x => x.f === it.f ? clean(it) : x));
+  upd.add(it.f); schedule();
 }
+// ---------- черновик открытой карточки ----------
+let draft = null, draftOf = null, openApply = null;   // openApply — применить поле, которое сейчас открыто
+const stable = o => JSON.stringify(o, [...new Set(Object.keys(o).concat(['d','c','u']))].sort());
+function draftDirty(){ return !!(draft && draftOf) && stable(draft) !== stable(clean(draftOf)); }
+function saveDraft(){
+  if (!draft || !draftOf) return;
+  if (openApply) openApply();          // поле открыто и не применено — применяем его тоже
+  if (!draftDirty()) return;
+  const it = draftOf;
+  for (const k of Object.keys(it)) if (!k.startsWith('_')) delete it[k];
+  Object.assign(it, structuredClone(draft));
+  saveItem(it); refreshTagList(); it.g.forEach(t => TAGSET.add(t));
+  draft = structuredClone(clean(it)); editing = null;
+  if (lb.classList.contains('open')) drawSide(draft);
+}
+// окно «Сохранить изменения?»: 'save' | 'discard' | 'stay' (кнопка «Отмена» или Esc — остаться в карточке)
+function askToSave(){
+  return new Promise(res => {
+    askDlg.hidden = false; askYes.focus();
+    const key = e => {
+      if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done('stay'); }
+      else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();
+    };
+    const done = v => { askDlg.hidden = true; askYes.onclick = askNo.onclick = askCancel.onclick = null; document.removeEventListener('keydown', key, true); res(v); };
+    askYes.onclick = () => done('save'); askNo.onclick = () => done('discard'); askCancel.onclick = () => done('stay');
+    document.addEventListener('keydown', key, true);
+  });
+}
+// перед уходом с карточки (закрыть, листнуть) — спросить про несохранённое; false — остаёмся
+async function leaveDraft(){
+  if (ED && draft){
+    if (openApply) openApply();
+    if (draftDirty()){
+      const a = await askToSave();
+      if (a === 'stay'){ drawSide(draft); return false; }
+      if (a === 'save') saveDraft();
+    }
+  }
+  draft = null; draftOf = null; editing = null; openApply = null;
+  return true;
+}
+
 // список публикаций записываем в p; старые одиночные поля убираем; дата карточки — самая ранняя дата публикаций
 function setPubs(it, pubs){
   it.p = pubs.map(p => { const o = {}; if (p.d) o.d = p.d; if (p.c) o.c = p.c; if (p.u) o.u = p.u; return o; }).filter(o => o.d || o.c || o.u);
@@ -475,19 +609,20 @@ function setPubs(it, pubs){
 function startEdit(it, what){ editing = what; drawSide(it); lb.querySelector('.side .edit input, .side .edit textarea')?.focus(); }
 function stopEdit(it){ editing = null; drawSide(it); }
 
-// поле правки с кнопками ✓ и ✕: Enter (в описании Ctrl+Enter) — сохранить, Esc — отменить
+// поле правки с кнопками ✓ и ✕: Enter (в описании Ctrl+Enter) — применить к черновику, Esc — отменить
 function editor(it, type, value, onSave, placeholder){
   const box = el('div', 'edit');
   const inp = type === 'area' ? el('textarea') : el('input');
   if (type !== 'area') inp.type = type;
   inp.value = value || ''; if (placeholder) inp.placeholder = placeholder;
   const ok = el('button', 'ok', '✓'), no = el('button', 'no', '✕');
-  ok.type = no.type = 'button'; ok.title = 'Сохранить'; no.title = 'Отменить';
+  ok.type = no.type = 'button'; ok.title = 'Применить'; no.title = 'Отменить';
   const save = () => {
     if (inp.value === (value || '')) return stopEdit(it);
     if (onSave(inp.value) === false) return inp.focus();
-    saveItem(it); stopEdit(it);
+    stopEdit(it);
   };
+  openApply = save;
   ok.onclick = save; no.onclick = () => stopEdit(it);
   inp.onkeydown = e => {
     if (e.key === 'Escape'){ e.preventDefault(); stopEdit(it); }
@@ -511,7 +646,7 @@ function tagEditor(it){
   const inp = el('input'); inp.type = 'text'; inp.placeholder = 'новый тег'; inp.setAttribute('list', 'allTags');
   const ok = el('button', 'ok', '✓'), no = el('button', 'no', '✕'); ok.type = no.type = 'button';
   const addTyped = () => { const add = parseTags(inp.value).filter(t => !list.includes(t)); inp.value = ''; if (add.length){ list = list.concat(add); draw(); inp.focus(); } };
-  const save = () => { addTyped(); if (list.join('|') !== it.g.join('|')){ it.g = list; saveItem(it); refreshTagList(); } stopEdit(it); };
+  const save = () => { addTyped(); it.g = list; stopEdit(it); };
   inp.onkeydown = e => {
     if (e.key === 'Escape'){ e.preventDefault(); stopEdit(it); }
     else if (e.key === ','){ e.preventDefault(); addTyped(); }
@@ -520,17 +655,18 @@ function tagEditor(it){
   inp.addEventListener('change', () => { if (inp.value.trim() && TAGSET.has(norm(inp.value.trim()))) addTyped(); });   // выбрали подсказку
   ok.onclick = save; no.onclick = () => stopEdit(it);
   box.append(inp, ok, no);
-  draw();
+  draw(); openApply = save;
 }
 let TAGSET = new Set();
 
 function deleteItem(it){
   if (!it || !confirm(`Удалить «${it.t}» с сайта? Вернуть можно только через историю GitHub.`)) return;
+  draft = null; draftOf = null;
   ALL = ALL.filter(x => x !== it);
   closeLb(); reapply();
-  persist(`Удалено: ${it.t}`, fresh => fresh.filter(x => x.f !== it.f));
+  upd.delete(it.f); add = add.filter(x => x.f !== it.f); del.add(it.f); schedule();
 }
-addEventListener('beforeunload', e => { if (pending){ e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (running || hasPending() || adding || draftDirty()){ e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- добавление картинок (плюсик у заголовка) ----------
 let NEW = [], adding = false;
@@ -570,9 +706,10 @@ async function publishNew(){
   const missing = NEW.filter(r => !r.titleEl.value.trim());
   if (missing.length){ missing[0].titleEl.focus(); addMsg.textContent = `У ${missing.length} картинок нет названия.`; return; }
   if (!YA_BUCKET){ addMsg.textContent = 'В config.js не указан бакет Яндекса (yandexBucket).'; return; }
-  adding = true; pending++; updNew(); addClose.disabled = true;
+  adding = true; updNew(); addClose.disabled = true;
+  let queued = false;
   try {
-    const taken = new Set((await gitData()).map(it => it.f).concat(ALL.map(it => it.f)));
+    const taken = new Set((known.data || []).map(it => it.f).concat(ALL.map(it => it.f)));
     const items = [];
     for (const [k, r] of NEW.entries()){
       addMsg.textContent = `Загружаю ${k+1} из ${NEW.length}…`;
@@ -590,20 +727,20 @@ async function publishNew(){
       items.push(it);
     }
     addMsg.textContent = 'Записываю в список работ…';
-    await (queue = queue.then(() => commit(`Добавлено с сайта: ${items.length}`, fresh => {
-      let maxN = fresh.reduce((m, it) => Math.max(m, it.n || 0), 0);
-      for (const it of items) it.n = ++maxN;
-      return fresh.concat(items);
-    })));
-    for (const it of items) ALL.push(withHay({...it}));
-    for (const r of NEW){ r.card.remove(); URL.revokeObjectURL(r.url); } NEW = [];
-    refreshTagList(); reapply();
+    for (const it of items){ withHay(it); ALL.push(it); add.push(it); }
+    for (const r of NEW){ r.card.remove(); URL.revokeObjectURL(r.url); } NEW = [];   // картинки уже в очереди на запись — второй раз их не добавить
+    queued = true; refreshTagList(); reapply();
+    const saved = whenSaved(); schedule(); await saved;
     addMsg.textContent = `Опубликовано: ${items.length}. Для всех сайт обновится через 1–2 минуты.`;
-  } catch(e){ addMsg.textContent = 'Ошибка: ' + e.message + ' — можно повторить, уже загруженные файлы не помешают.'; queue = Promise.resolve(); }
-  adding = false; pending--; addClose.disabled = false; addPublish.disabled = !NEW.length;
+  } catch(e){
+    addMsg.textContent = queued
+      ? 'Картинки загружены, но в список работ не записались: ' + e.message + '. Нажми на красное сообщение внизу, чтобы повторить.'
+      : 'Ошибка: ' + e.message + ' — можно повторить, уже загруженные файлы не помешают.';
+  }
+  adding = false; addClose.disabled = false; addPublish.disabled = !NEW.length;
 }
 if (ED){
-  edAdd.hidden = false;
+  edAdd.hidden = false; document.body.classList.add('editing');
   edAdd.onclick = () => { addDlg.hidden = false; document.body.style.overflow = 'hidden'; };
   addClose.onclick = () => { addDlg.hidden = true; document.body.style.overflow = ''; };
   addDlg.addEventListener('click', e => { if (e.target === addDlg && !adding) addClose.onclick(); });
@@ -617,7 +754,7 @@ if (ED){
 
 // ---------- загрузка списка работ ----------
 // после входа берём data.json прямо из репозитория (сайт обновляется с задержкой), иначе — с сайта
-(ED ? gitData().catch(() => fetch('data.json?v=' + Date.now()).then(r => r.json()))
+(ED ? loadKnown().catch(() => fetch('data.json?v=' + Date.now()).then(r => r.json()))
     : fetch('data.json?v=' + Date.now()).then(r => r.json()))
 .then(data => {
   ALL = data.map(it => withHay({...it}));
