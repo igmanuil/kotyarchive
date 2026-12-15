@@ -14,11 +14,10 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+# Сборка и публикация — в двух разных заданиях: если публиковать в том же задании сразу после загрузки,
+# GitHub иногда ещё не видит загруженный архив и падает с «No artifacts named github-pages».
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -48,6 +47,15 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: '_site'
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
