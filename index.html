@@ -77,6 +77,7 @@
   .lb .prev{left:14px}.lb .next{right:14px}
   .lb .close{position:absolute;top:12px;right:14px;background:none;border:0;color:#fff;font-size:30px;cursor:pointer;z-index:2}
   @media (max-width:760px){
+    .tags{gap:5px;padding-left:14px;padding-right:14px} .chip{padding:3px 8px;font-size:13px}   /* компактные теги, чтобы 6 штук и «Ещё» уместились */
     .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
     .lb.open{grid-template-columns:1fr;grid-template-rows:1fr auto}
     .lb .side{max-height:40vh}
@@ -216,9 +217,9 @@ const ED = !!(LS('kf_editor') === '1' && LS('gh_token') && LS('gh_owner') && LS(
 
 let ALL = [], view = [], shown = 0, selTags = new Set(), moreTags = 0, lbIndex = -1;
 const PAGE = 120;
-// сколько тегов показывать сразу: на телефоне 4, на компьютере 22; кнопка «Ещё 20» добавляет ещё по 20
+// сколько тегов показывать сразу и сколько добавляет кнопка «Ещё»: на телефоне 6 и по 50, на компьютере 22 и по 20
 const mobileQ = matchMedia('(max-width:760px)');
-const baseTags = () => mobileQ.matches ? 4 : 22, MORE_STEP = 20;
+const baseTags = () => mobileQ.matches ? 6 : 22, moreStep = () => mobileQ.matches ? 50 : 20;
 mobileQ.addEventListener('change', () => renderTags());
 let rtT; addEventListener('resize', () => { clearTimeout(rtT); rtT = setTimeout(renderTags, 150); });
 function tagsWord(n){ const a = n % 100, b = n % 10;
@@ -302,11 +303,11 @@ function renderTags(){
   // кнопка — последним чипом в общем ряду тегов
   const left = rest.length - limit;
   if (left > 0){
-    const n = Math.min(MORE_STEP, left);
+    const n = Math.min(moreStep(), left);
     const m = document.createElement('button');
     m.className = 'chip more';
     m.textContent = `Ещё ${n}`;
-    m.onclick = () => { moreTags += MORE_STEP; renderTags(); };
+    m.onclick = () => { moreTags += moreStep(); renderTags(); };
     tags.appendChild(m);
     // кнопка не должна уезжать одна на новую строку: если уехала — убираем с конца по тегу, пока не встанет рядом
     for (let prev = m.previousElementSibling; prev && m.offsetTop > prev.offsetTop && !selTags.has(prev.firstChild.textContent); prev = m.previousElementSibling) prev.remove();
