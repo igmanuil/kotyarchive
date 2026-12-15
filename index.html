@@ -505,7 +505,7 @@ async function loadAdmin(){
 async function commit(message, entries){
   for (let k = 1; ; k++){
     try { return await commitOnce(message, entries); }
-    catch(e){ if (k >= 4 || !/fast forward|409|422/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500 * k)); }
+    catch(e){ if (k >= 4 || !/fast forward|ответил 409/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500 * k)); }
   }
 }
 // Одна карточка — один запрос: GitHub сам делает коммит поверх текущей ветки.
@@ -517,7 +517,8 @@ async function saveOne(message, e){
   let r;
   if (e.sha === null){
     if (prev == null) throw new Error('GitHub ответил 409: нет отпечатка файла');
-    r = await gh(url, {method:'DELETE', body: JSON.stringify({message, sha: await blobSha(prev), branch: GHC.branch})});
+    try { r = await gh(url, {method:'DELETE', body: JSON.stringify({message, sha: await blobSha(prev), branch: GHC.branch})}); }
+    catch(err){ if (/ответил 404/.test(err.message)) return; throw err; }   // файла уже нет (удалили в другом месте) — удалять нечего
   } else {
     const body = {message, content: utf8b64(e.content), branch: GHC.branch};
     if (prev != null) body.sha = await blobSha(prev);
@@ -527,6 +528,18 @@ async function saveOne(message, e){
 }
 async function commitOnce(message, entries){
   const head = await getHead();
+  // удалять можно только то, что есть: если карточку уже удалили в другом месте, GitHub ответил бы
+  // «422 GitRPC::BadObjectState» — поэтому такие удаления просто пропускаем
+  const kept = [];
+  for (const e of entries){
+    if (e.sha === null){
+      try { await gh(`/contents/${e.path.split('/').map(encodeURIComponent).join('/')}?ref=${head}`); }
+      catch(err){ if (/ответил 404/.test(err.message)) continue; throw err; }
+    }
+    kept.push(e);
+  }
+  entries = kept;
+  if (!entries.length) return null;
   const baseTree = head === known.sha && known.tree ? known.tree : (await gh(`/git/commits/${head}`)).tree.sha;
   const tree = await gh('/git/trees', {method:'POST', body: JSON.stringify({base_tree: baseTree, tree: entries})});
   const c = await gh('/git/commits', {method:'POST', body: JSON.stringify({message, tree: tree.sha, parents:[head]})});
