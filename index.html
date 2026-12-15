@@ -214,8 +214,16 @@ const full = f => IMG + 'f/' + encodeURIComponent(f);
 const LS = k => localStorage.getItem(k) || '';
 const ED = !!(LS('kf_editor') === '1' && LS('gh_token') && LS('gh_owner') && LS('gh_repo'));
 
-let ALL = [], view = [], shown = 0, selTags = new Set(), showAllTags = false, lbIndex = -1;
-const PAGE = 120, TOP_TAGS = 24;
+let ALL = [], view = [], shown = 0, selTags = new Set(), moreTags = 0, lbIndex = -1;
+const PAGE = 120;
+// сколько тегов показывать сразу: на телефоне 4, на компьютере 22; кнопка «Ещё 20» добавляет ещё по 20
+const mobileQ = matchMedia('(max-width:760px)');
+const baseTags = () => mobileQ.matches ? 4 : 22, MORE_STEP = 20;
+mobileQ.addEventListener('change', () => renderTags());
+let rtT; addEventListener('resize', () => { clearTimeout(rtT); rtT = setTimeout(renderTags, 150); });
+function tagsWord(n){ const a = n % 100, b = n % 10;
+  if (a >= 11 && a <= 14) return 'тегов';
+  return b === 1 ? 'тег' : (b >= 2 && b <= 4) ? 'тега' : 'тегов'; }
 
 function readHash(){
   const p = new URLSearchParams(location.hash.slice(1));
@@ -281,7 +289,8 @@ function renderTags(){
   const counts = tagCounts(view);
   const sel = [...selTags].map(t => [t, counts.find(c=>c[0]===t)?.[1] || 0]);
   const rest = counts.filter(c => !selTags.has(c[0]));
-  const list = sel.concat(showAllTags ? rest : rest.slice(0, TOP_TAGS));
+  const limit = baseTags() + moreTags;
+  const list = sel.concat(rest.slice(0, limit));
   tags.innerHTML = '';
   for (const [t,n] of list){
     const b = document.createElement('button');
@@ -290,12 +299,17 @@ function renderTags(){
     b.onclick = () => { selTags.has(t) ? selTags.delete(t) : selTags.add(t); apply(); };
     tags.appendChild(b);
   }
-  if (rest.length > TOP_TAGS){
+  // кнопка — последним чипом в общем ряду тегов
+  const left = rest.length - limit;
+  if (left > 0){
+    const n = Math.min(MORE_STEP, left);
     const m = document.createElement('button');
     m.className = 'chip more';
-    m.textContent = showAllTags ? 'Свернуть' : `Все теги (${rest.length})`;
-    m.onclick = () => { showAllTags = !showAllTags; renderTags(); };
+    m.textContent = `Ещё ${n}`;
+    m.onclick = () => { moreTags += MORE_STEP; renderTags(); };
     tags.appendChild(m);
+    // кнопка не должна уезжать одна на новую строку: если уехала — убираем с конца по тегу, пока не встанет рядом
+    for (let prev = m.previousElementSibling; prev && m.offsetTop > prev.offsetTop && !selTags.has(prev.firstChild.textContent); prev = m.previousElementSibling) prev.remove();
   }
 }
 function renderActive(){
