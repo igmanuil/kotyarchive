@@ -30,7 +30,7 @@
 <body>
 <div class="wrap">
   <section>
-    <h2>GitHub — где лежит список работ (data.json)</h2>
+    <h2>GitHub</h2>
     <div class="row">
       <div><label>Владелец</label><input type="text" id="owner" placeholder="igmanuil"></div>
       <div><label>Репозиторий</label><input type="text" id="repo" placeholder="kotyarchive"></div>
@@ -40,7 +40,7 @@
   </section>
 
   <section id="yaBox" hidden>
-    <h2>Яндекс Object Storage — куда загружаются картинки</h2>
+    <h2>Яндекс Object Storage</h2>
     <div class="muted">Бакет <b id="yaBucketName"></b>, ключ сервисного аккаунта с ролью storage.uploader.</div>
     <div class="row">
       <div><label>Идентификатор ключа</label><input type="text" id="yaKey" autocomplete="off"></div>
@@ -67,7 +67,6 @@ $('yaKey').value = localStorage.getItem('ya_key') || '';
 $('yaSecret').value = localStorage.getItem('ya_secret') || '';
 
 function say(msg, cls){ const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg; $('status').appendChild(d); }
-if (localStorage.getItem('kf_editor') === '1') say('Вход уже выполнен — редактирование на главной включено.', 'ok');
 
 async function checkGitHub(c){
   const r = await fetch(`${API}/repos/${c.owner}/${c.repo}/git/ref/heads/${encodeURIComponent(c.branch)}`,
