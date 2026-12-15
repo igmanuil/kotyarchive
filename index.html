@@ -33,6 +33,7 @@
   .controls-inner{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .search{flex:1 1 280px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
   .search input{flex:1;border:0;outline:0;background:transparent;color:inherit;font:inherit}
+  .search .loupe{width:18px;height:18px;flex:none;color:var(--ink);opacity:.75}
   .search:focus-within{border-color:var(--accent)}
   select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 12px}
   .count{color:var(--muted);font-size:14px;white-space:nowrap}
@@ -41,7 +42,11 @@
   .chip small{color:var(--muted);margin-left:4px}
   .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .chip.on small{color:#ffe3d6}
-  .chip.more{border-style:dashed;color:var(--muted)}
+  .chip.more{background:var(--line);border-color:var(--line);color:var(--muted);font-weight:600}   /* серые кнопки «Ещё 100» / «Скрыть» */
+  .chip.more:hover{color:var(--ink)}
+  .chip.more.plus{background:#ede8e1;border-color:#cfc6b9}   /* «Ещё 100» — посветлее, с обводкой */
+  .chip.more.minus{background:#d8d0c5;border-color:#b3a898}  /* «Скрыть» — потемнее, с обводкой */
+  @media (prefers-color-scheme: dark){.chip.more.plus{background:#4a443a;border-color:#6b6355}.chip.more.minus{background:#2a261f;border-color:#4f483d}}
   .active{max-width:1280px;margin:0 auto;padding:10px 20px 0;font-size:14px;color:var(--muted)}
   .active button{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
   main{max-width:1280px;margin:0 auto;padding:16px 20px 60px}
@@ -150,7 +155,7 @@
 </header>
 <div id="stickMark"></div>
 <div class="controls"><div class="controls-inner">
-  <label class="search">🔍<input id="q" type="search" placeholder="Поиск по названию, тегам, описанию или дате…" autocomplete="off"></label>
+  <label class="search"><svg class="loupe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Поиск по названию, тегам, описанию или дате…" autocomplete="off"></label>
   <select id="sort" aria-label="Сортировка">
     <option value="new">Сначала новые</option>
     <option value="old">Сначала старые</option>
@@ -310,17 +315,16 @@ function renderTags(){
     b.onclick = () => { selTags.has(t) ? selTags.delete(t) : selTags.add(t); apply(); };
     tags.appendChild(b);
   }
-  // кнопка — последним чипом в общем ряду тегов
-  const left = rest.length - limit;
-  if (left > 0){
-    const n = Math.min(moreStep(), left);
-    const m = document.createElement('button');
-    m.className = 'chip more';
-    m.textContent = `Ещё ${n}`;
-    m.onclick = () => { moreTags += moreStep(); renderTags(); };
-    tags.appendChild(m);
-    // кнопка не должна уезжать одна на новую строку: если уехала — убираем с конца по тегу, пока не встанет рядом
-    for (let prev = m.previousElementSibling; prev && m.offsetTop > prev.offsetTop && !selTags.has(prev.firstChild.textContent); prev = m.previousElementSibling) prev.remove();
+  // серые кнопки «Ещё 100» (показать ещё) и «Скрыть» (вернуть начальный набор) — последними чипами в общем ряду тегов
+  const left = rest.length - limit, btns = [];
+  const mk = (text, title, fn, cls) => { const m = document.createElement('button'); m.className = 'chip more ' + cls; m.textContent = text; m.title = title;
+    m.onclick = () => { fn(); renderTags(); }; tags.appendChild(m); btns.push(m); };
+  if (left > 0) mk(`Ещё ${Math.min(moreStep(), left)}`, 'Показать ещё теги', () => { moreTags += moreStep(); }, 'plus');
+  if (moreTags > 0) mk('Скрыть', 'Оставить только первые теги', () => { moreTags = 0; }, 'minus');
+  // кнопки не должны уезжать на новую строку отдельно от тегов: если уехали — убираем с конца по тегу, пока не встанут рядом
+  if (btns.length){
+    const last = btns[btns.length - 1];
+    for (let prev = btns[0].previousElementSibling; prev && last.offsetTop > prev.offsetTop && !selTags.has(prev.firstChild.textContent); prev = btns[0].previousElementSibling) prev.remove();
   }
 }
 function renderActive(){
