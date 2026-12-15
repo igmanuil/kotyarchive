@@ -710,7 +710,7 @@ let TAGSET = new Set();
 
 async function deleteItem(it){
   if (!it) return;
-  if (await ask(`Удалить карточку «${it.t}»?\nВернуть её можно будет только через историю GitHub.`, [['Удалить', 'danger', 'del'], ['Отмена', 'white', 'stay']]) !== 'del') return;
+  if (await ask(`Удалить карточку «${it.t}»?`, [['Удалить', 'danger', 'del'], ['Отмена', 'white', 'stay']]) !== 'del') return;
   draft = null; draftOf = null;
   ALL = ALL.filter(x => x !== it);
   closeLb(); reapply();
