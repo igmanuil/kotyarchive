@@ -37,7 +37,7 @@
   <section id="yaBox" hidden>
     <h2>Яндекс Object Storage</h2>
     <div class="row">
-      <div><label>Идентификатор ключа</label><input type="text" id="yaKey" autocomplete="off"></div>
+      <div id="yaKeyBox"><label>Идентификатор ключа</label><input type="text" id="yaKey" autocomplete="off"></div>
       <div><label>Секретный ключ</label><input type="password" id="yaSecret" autocomplete="off"></div>
     </div>
   </section>
@@ -57,7 +57,10 @@ const BUCKET = (window.SITE || {}).yandexBucket || '';
 const REPO = {owner:'igmanuil', repo:'kotyarchive', branch:'main'};
 $('token').value = localStorage.getItem('gh_token') || '';
 if (BUCKET) $('yaBox').hidden = false;
-$('yaKey').value = localStorage.getItem('ya_key') || '';
+// идентификатор ключа не секретный (как логин) — если он вписан в config.js, поле не показываем
+const KEY_ID = ((window.SITE || {}).yandexKeyId || '').trim();
+if (KEY_ID) $('yaKeyBox').hidden = true;
+$('yaKey').value = KEY_ID || localStorage.getItem('ya_key') || '';
 $('yaSecret').value = localStorage.getItem('ya_secret') || '';
 
 function say(msg, cls){ const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg; $('status').appendChild(d); }
@@ -96,7 +99,7 @@ $('go').onclick = async () => {
 };
 $('forget').onclick = () => {
   for (const k of ['gh_token','ya_key','ya_secret','kf_editor']) localStorage.removeItem(k);
-  $('token').value = ''; $('yaKey').value = ''; $('yaSecret').value = '';
+  $('token').value = ''; $('yaKey').value = KEY_ID; $('yaSecret').value = '';
   $('status').innerHTML = ''; say('Ключи удалены из этого браузера, редактирование выключено.');
 };
 </script>
