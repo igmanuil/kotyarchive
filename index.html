@@ -103,7 +103,8 @@
   .toast.err{background:#7a2a20}
   .ask{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
   .ask .box{background:#1d1a16;color:#f3ede4;border:1px solid #3d372f;border-radius:14px;padding:20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
-  .ask .q{font-size:17px;font-weight:600;margin-bottom:16px}
+  .ask .q{font-size:17px;font-weight:600;margin-bottom:16px;max-width:420px;white-space:pre-line}
+  .ask .dl.danger{background:#b3261e}
   .ask .row{display:flex;gap:10px;flex-wrap:wrap}
   .ask .dl{padding:8px 16px;border-radius:999px;font:inherit;font-weight:600;border:0;cursor:pointer;color:#fff}
   .ask .dl.save{background:#2b7fd4} .ask .dl.white{background:#d9d4cc;color:#1f1c19} .ask .dl.plain{background:#2c2822;border:1px solid #3d372f;color:#f3ede4}
@@ -187,8 +188,8 @@
 <div class="toast" id="toast" hidden></div>
 <div class="ask" id="askDlg" hidden role="dialog" aria-modal="true">
   <div class="box">
-    <div class="q">Сохранить изменения?</div>
-    <div class="row"><button class="dl save" id="askYes" type="button">Сохранить</button><button class="dl plain" id="askNo" type="button">Не сохранять</button><button class="dl white" id="askCancel" type="button">Отмена</button></div>
+    <div class="q" id="askQ"></div>
+    <div class="row" id="askRow"></div>
   </div>
 </div>
 
@@ -574,18 +575,22 @@ function saveDraft(){
   if (lb.classList.contains('open')) drawSide(draft);
 }
 // окно «Сохранить изменения?»: 'save' | 'discard' | 'stay' (кнопка «Отмена» или Esc — остаться в карточке)
-function askToSave(){
+// своё окно с вопросом вместо системного confirm (его браузер может молча отключить)
+// buttons: [[текст, класс, значение], …]; Esc — значение 'stay'
+function ask(question, buttons){
   return new Promise(res => {
-    askDlg.hidden = false; askYes.focus();
+    askQ.textContent = question; askRow.innerHTML = '';
     const key = e => {
       if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done('stay'); }
       else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();
     };
-    const done = v => { askDlg.hidden = true; askYes.onclick = askNo.onclick = askCancel.onclick = null; document.removeEventListener('keydown', key, true); res(v); };
-    askYes.onclick = () => done('save'); askNo.onclick = () => done('discard'); askCancel.onclick = () => done('stay');
+    const done = v => { askDlg.hidden = true; askRow.innerHTML = ''; document.removeEventListener('keydown', key, true); res(v); };
+    for (const [text, cls, val] of buttons){ const b = el('button', 'dl ' + cls, text); b.type = 'button'; b.onclick = () => done(val); askRow.appendChild(b); }
+    askDlg.hidden = false; askRow.firstChild.focus();
     document.addEventListener('keydown', key, true);
   });
 }
+const askToSave = () => ask('Сохранить изменения?', [['Сохранить', 'save', 'save'], ['Не сохранять', 'plain', 'discard'], ['Отмена', 'white', 'stay']]);
 // перед уходом с карточки (закрыть, листнуть) — спросить про несохранённое; false — остаёмся
 async function leaveDraft(){
   if (ED && draft){
@@ -659,8 +664,9 @@ function tagEditor(it){
 }
 let TAGSET = new Set();
 
-function deleteItem(it){
-  if (!it || !confirm(`Удалить «${it.t}» с сайта? Вернуть можно только через историю GitHub.`)) return;
+async function deleteItem(it){
+  if (!it) return;
+  if (await ask(`Удалить карточку «${it.t}»?\nВернуть её можно будет только через историю GitHub.`, [['Удалить', 'danger', 'del'], ['Отмена', 'white', 'stay']]) !== 'del') return;
   draft = null; draftOf = null;
   ALL = ALL.filter(x => x !== it);
   closeLb(); reapply();
@@ -727,7 +733,9 @@ async function publishNew(){
       items.push(it);
     }
     addMsg.textContent = 'Записываю в список работ…';
-    for (const it of items){ withHay(it); ALL.push(it); add.push(it); }
+    // номер по порядку нужен для сортировки сразу (новые — первыми среди работ с той же датой); при записи он уточнится по свежему списку
+    let maxN = ALL.reduce((m, x) => Math.max(m, x.n || 0), 0);
+    for (const it of items){ it.n = ++maxN; withHay(it); ALL.push(it); add.push(it); }
     for (const r of NEW){ r.card.remove(); URL.revokeObjectURL(r.url); } NEW = [];   // картинки уже в очереди на запись — второй раз их не добавить
     queued = true; refreshTagList(); reapply();
     const saved = whenSaved(); schedule(); await saved;
