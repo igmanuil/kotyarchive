@@ -415,7 +415,12 @@ function step(d){ if (lbIndex<0) return; const j = (lbIndex + d + view.length) %
 grid.addEventListener('click', e => { const el = e.target.closest('.item'); if (el) openLb(+el.dataset.i); });
 grid.addEventListener('keydown', e => { if (e.key==='Enter'){ const el = e.target.closest('.item'); if (el) openLb(+el.dataset.i); }});
 lbClose.onclick = closeLb; lbPrev.onclick = () => step(-1); lbNext.onclick = () => step(1);
-lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('stage')) closeLb(); });
+// закрываем по клику мимо, только если и нажали, и отпустили кнопку мимо — иначе выделение текста
+// в описании, закончившееся за краем правой панели, закрывало бы картинку
+const isBackdrop = t => t === lb || t.classList.contains('stage');
+let lbDownOnBackdrop = false;
+lb.addEventListener('pointerdown', e => { lbDownOnBackdrop = isBackdrop(e.target); });
+lb.addEventListener('click', e => { if (lbDownOnBackdrop && isBackdrop(e.target)) closeLb(); lbDownOnBackdrop = false; });
 document.addEventListener('keydown', e => {
   if (!lb.classList.contains('open') || !askDlg.hidden) return;
   if (ED && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveDraft(); return; }
@@ -798,7 +803,9 @@ if (ED){
   edAdd.hidden = false; document.body.classList.add('editing');
   edAdd.onclick = () => { addDlg.hidden = false; document.body.style.overflow = 'hidden'; };
   addClose.onclick = () => { addDlg.hidden = true; document.body.style.overflow = ''; };
-  addDlg.addEventListener('click', e => { if (e.target === addDlg && !adding) addClose.onclick(); });
+  let addDownOnBackdrop = false;
+  addDlg.addEventListener('pointerdown', e => { addDownOnBackdrop = e.target === addDlg; });
+  addDlg.addEventListener('click', e => { if (addDownOnBackdrop && e.target === addDlg && !adding) addClose.onclick(); addDownOnBackdrop = false; });
   addDrop.onclick = () => addFile.click();
   addFile.onchange = () => { addFiles(addFile.files); addFile.value = ''; };
   addDrop.ondragover = e => { e.preventDefault(); addDrop.classList.add('over'); };
