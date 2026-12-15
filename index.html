@@ -786,7 +786,7 @@ async function publishNew(){
     for (const r of NEW){ r.card.remove(); URL.revokeObjectURL(r.url); } NEW = [];   // картинки уже в очереди на запись — второй раз их не добавить
     queued = true; refreshTagList(); reapply();
     const saved = whenSaved(); schedule(); await saved;
-    addMsg.textContent = `Опубликовано: ${items.length}. Для всех сайт обновится через 1–2 минуты.`;
+    addMsg.textContent = `Опубликовано: ${items.length}.`;
   } catch(e){
     addMsg.textContent = queued
       ? 'Картинки загружены, но в список работ не записались: ' + e.message + '. Нажми на красное сообщение внизу, чтобы повторить.'
