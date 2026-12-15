@@ -117,8 +117,8 @@
   .addlg .drop{border:2px dashed var(--line);border-radius:12px;padding:24px;text-align:center;color:var(--muted);cursor:pointer}
   .addlg .drop.over{border-color:var(--accent);color:var(--accent)}
   /* карточка добавления: сверху дата и название, посередине картинка и описание вровень с ней, снизу теги и ссылка */
-  .addlg .card{display:grid;grid-template-columns:140px 1fr 1fr auto;grid-template-areas:"date title title x" "img desc desc desc" "tags tags link link";gap:8px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-  .addlg .card .c-date{grid-area:date} .addlg .card .c-title{grid-area:title} .addlg .card .x{grid-area:x}
+  .addlg .card{display:grid;grid-template-columns:140px 1fr 1fr auto;grid-template-areas:"top top top x" "img desc desc desc" "tags tags link link";gap:8px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .addlg .card .c-top{grid-area:top;display:flex;gap:10px} .addlg .card .c-date{flex:0 0 128px;width:128px;padding-right:4px} .addlg .card .c-title{flex:1} .addlg .card .x{grid-area:x}
   .addlg .card img{grid-area:img;width:140px;height:140px;object-fit:cover;border-radius:8px;display:block}
   .addlg .card .c-desc{grid-area:desc;height:140px;resize:none;line-height:1.4}
   .addlg .card .c-tags{grid-area:tags} .addlg .card .c-link{grid-area:link}
@@ -127,7 +127,7 @@
   .addlg .x{border:0;background:none;color:var(--muted);font-size:22px;padding:0 6px}
   .addlg .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
   .addlg .msg{color:var(--muted);font-size:14px}
-  @media (max-width:600px){.addlg .card{grid-template-columns:132px 1fr auto;grid-template-areas:"date title x" "img desc desc" "tags tags tags" "link link link"}
+  @media (max-width:600px){.addlg .card{grid-template-columns:132px 1fr auto;grid-template-areas:"top top x" "img desc desc" "tags tags tags" "link link link"}
     .addlg .card img{width:132px;height:132px} .addlg .card .c-desc{height:132px}}
 </style>
 </head>
@@ -766,8 +766,8 @@ function addFiles(list){
     if (!file.type.startsWith('image/')){ addMsg.textContent = 'Пропущен файл не-картинка: ' + file.name; continue; }
     const card = el('div', 'card');
     const url = URL.createObjectURL(file);
-    card.innerHTML = `<input class="c-date" type="date" aria-label="Дата">
-      <input class="c-title" type="text" placeholder="Название" aria-label="Название">
+    card.innerHTML = `<div class="c-top"><input class="c-date" type="date" aria-label="Дата">
+      <input class="c-title" type="text" placeholder="Название" aria-label="Название"></div>
       <button class="x" type="button" title="Убрать">×</button>
       <img alt="">
       <textarea class="c-desc" placeholder="Описание (необязательно)" aria-label="Описание"></textarea>
